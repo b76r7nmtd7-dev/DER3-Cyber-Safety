@@ -1,67 +1,90 @@
-npm init -y
-const express = require("express");
-const app = express();
 
-app.use(express.json({ limit: "10kb" }));
+const http = require("http");
 
-app.get("/", (req, res) => {
-  res.json({
-    project: "DER3",
-    message: "خادم درع يعمل بنجاح",
-    status: "online"
-  });
-});
+const server = http.createServer((req, res) => {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-app.post("/api/analyze", (req, res) => {
-  const message = String(req.body.message || "").trim();
-
-  if (!message) {
-    return res.status(400).json({
-      error: "يرجى إدخال رسالة للفحص"
-    });
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
   }
 
-  if (message.length > 5000) {
-    return res.status(400).json({
-      error: "الرسالة طويلة جداً"
-    });
+  if (req.method === "GET" && req.url === "/") {
+    return res.end(JSON.stringify({
+      project: "DER3",
+      message: "خادم درع يعمل بنجاح",
+      status: "online"
+    }));
   }
 
-  const rules = [
-    ["ربحت", "ادعاء الفوز بجائزة"],
-    ["جائزة", "وعد بجائزة أو مكافأة"],
-    ["اضغط", "حث على اتخاذ إجراء"],
-    ["عاجل", "استخدام الاستعجال والضغط"],
-    ["تحويل", "طلب تحويل أموال"],
-    ["كلمة المرور", "الإشارة إلى بيانات الدخول"],
-    ["رمز التحقق", "الإشارة إلى رمز تحقق حساس"],
-    ["تحديث بيانات", "طلب تحديث بيانات شخصية"],
-    ["حسابك", "الإشارة إلى الحساب الشخصي"],
-    ["رابط", "الإشارة إلى رابط إلكتروني"]
-  ];
+  if (req.method === "POST" && req.url === "/api/analyze") {
+    let body = "";
 
-  const indicators = rules
-    .filter(rule => message.includes(rule[0]))
-    .map(rule => rule[1]);
+    req.on("data", chunk => {
+      body += chunk;
+    });
 
-  let risk = "منخفض";
-  if (indicators.length >= 3) risk = "مرتفع";
-  else if (indicators.length >= 1) risk = "متوسط";
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(body);
+        const message = String(data.message || "").trim();
 
-  res.json({
-    project: "DER3",
-    risk,
-    indicators,
-    explanation: indicators.length
-      ? "تم رصد مؤشرات تستحق التحقق."
-      : "لم يتم رصد مؤشرات محددة، وهذا لا يثبت سلامة الرسالة.",
-    advice: "لا تشارك كلمات المرور أو رموز التحقق، وتحقق من المرسل عبر قناة رسمية.",
-    disclaimer: "هذه نتيجة أولية وليست حكماً مؤكداً."
-  });
+        if (!message || message.length > 5000) {
+          res.writeHead(400);
+          return res.end(JSON.stringify({
+            error: "يرجى إدخال رسالة صحيحة"
+          }));
+        }
+
+        const rules = [
+          ["ربحت", "ادعاء الفوز بجائزة"],
+          ["جائزة", "وعد بمكافأة"],
+          ["اضغط", "حث على اتخاذ إجراء"],
+          ["عاجل", "استخدام الاستعجال"],
+          ["تحويل", "طلب تحويل أموال"],
+          ["كلمة المرور", "بيانات الدخول"],
+          ["رمز التحقق", "رمز تحقق حساس"],
+          ["تحديث بيانات", "طلب بيانات شخصية"],
+          ["حسابك", "الإشارة إلى الحساب"],
+          ["رابط", "الإشارة إلى رابط"]
+        ];
+
+        const indicators = rules
+          .filter(rule => message.includes(rule[0]))
+          .map(rule => rule[1]);
+
+        const risk = indicators.length >= 3
+          ? "مرتفع"
+          : indicators.length >= 1
+          ? "متوسط"
+          : "منخفض";
+
+        res.end(JSON.stringify({
+          project: "DER3",
+          risk,
+          indicators,
+          advice: "لا تشارك كلمات المرور أو رموز التحقق. تحقق من المرسل عبر قناة رسمية.",
+          disclaimer: "هذا فحص أولي وليس حكماً مؤكداً."
+        }));
+
+      } catch (error) {
+        res.writeHead(400);
+        res.end(JSON.stringify({ error: "تعذر قراءة البيانات" }));
+      }
+    });
+
+    return;
+  }
+
+  res.writeHead(404);
+  res.end(JSON.stringify({ error: "المسار غير موجود" }));
 });
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log("DER3 server running on port " + PORT);
 });
