@@ -130,7 +130,164 @@ footer{text-align:center;padding:20px;color:#75879a;font-size:12px}
 </footer>
 
 <script>
-function showSection(id){
+
+const DER3_API = "https://der3-ai-engine.bilalali3262.workers.dev/api/analyze";
+
+function showSection(id) {
+  document.getElementById(id).scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+async function der3Analyze(text) {
+  const response = await fetch(DER3_API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ text })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "تعذر إجراء الفحص");
+  }
+
+  return data.analysis;
+}
+
+function displayResult(box, result) {
+  box.replaceChildren();
+
+  const levels = {
+    high: "🔴 مؤشرات خطر مرتفعة",
+    medium: "🟠 يحتاج إلى الحذر",
+    low: "🟢 مؤشرات خطر منخفضة",
+    unknown: "⚪ لم يتم تحديد مستوى الخطر"
+  };
+
+  const heading = document.createElement("strong");
+  heading.textContent = levels[result.risk] || result.title;
+  box.appendChild(heading);
+
+  const score = document.createElement("p");
+  score.textContent = "مؤشر الخطورة: " + result.score + "%";
+  box.appendChild(score);
+
+  if (result.reasons && result.reasons.length) {
+    const list = document.createElement("ul");
+
+    result.reasons.forEach(reason => {
+      const item = document.createElement("li");
+      item.textContent = reason;
+      list.appendChild(item);
+    });
+
+    box.appendChild(list);
+  }
+
+  const advice = document.createElement("p");
+  advice.textContent = "🛡️ نصيحة دِرع: " + result.advice;
+  box.appendChild(advice);
+
+  const disclaimer = document.createElement("p");
+  disclaimer.className = "small";
+  disclaimer.textContent =
+    "هذا فحص آلي أولي، ولا يضمن اكتشاف جميع التهديدات.";
+  box.appendChild(disclaimer);
+}
+
+async function analyzeMessage() {
+  const message = document.getElementById("message").value.trim();
+  const box = document.getElementById("messageResult");
+
+  box.style.display = "block";
+
+  if (!message) {
+    box.textContent = "يرجى كتابة الرسالة أولاً.";
+    return;
+  }
+
+  box.textContent = "⏳ يتصل درع بمحرك التحليل...";
+
+  try {
+    const result = await der3Analyze(message);
+    displayResult(box, result);
+  } catch (error) {
+    box.textContent =
+      "تعذر الاتصال بمحرك درع. تحقق من الإنترنت وحاول مجدداً.";
+  }
+}
+
+async function checkLink() {
+  const raw = document.getElementById("urlInput").value.trim();
+  const box = document.getElementById("linkResult");
+
+  box.style.display = "block";
+
+  if (!raw) {
+    box.textContent = "أدخل رابطاً أولاً.";
+    return;
+  }
+
+  let url;
+
+  try {
+    url = new URL(raw);
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      throw new Error("رابط غير مقبول");
+    }
+  } catch (error) {
+    box.textContent =
+      "صيغة الرابط غير صحيحة. أدخل رابطاً يبدأ بـ https://";
+    return;
+  }
+
+  box.textContent = "⏳ جارٍ فحص الرابط عبر محرك درع...";
+
+  try {
+    const result = await der3Analyze(raw);
+    displayResult(box, result);
+  } catch (error) {
+    box.textContent =
+      "تعذر الاتصال بمحرك درع. حاول مرة أخرى.";
+  }
+}
+
+function checkQuiz() {
+  const answers = ["q1", "q2", "q3"];
+  let score = 0;
+  let answered = 0;
+
+  answers.forEach(name => {
+    const choice = document.querySelector(
+      'input[name="' + name + '"]:checked'
+    );
+
+    if (choice) {
+      answered++;
+      score += Number(choice.value);
+    }
+  });
+
+  const box = document.getElementById("quizResult");
+  box.style.display = "block";
+
+  if (answered < 3) {
+    box.textContent = "أجب عن الأسئلة الثلاثة أولاً.";
+    return;
+  }
+
+  box.textContent =
+    "نتيجتك: " + score + " من 3. " +
+    (score === 3
+      ? "ممتاز! لديك وعي جيد بأساسيات الحماية."
+      : "راجع الإرشادات وحاول مرة أخرى.");
+}
+{
  document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"});
 }
 
