@@ -1,0 +1,13 @@
+
+{
+  "name": "der3-cyber-safety",
+  "version": "1.0.0",
+  "description": "DER3 Arabic cyber safety platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
