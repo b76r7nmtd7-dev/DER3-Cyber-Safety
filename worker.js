@@ -687,6 +687,12 @@ diagnostics: {
     env.GEMINI_API_KEY.length > 0,
   rateLimiterDetected: Boolean(env.RATE_LIMITER)
 }
+diagnostics: {
+  envAvailable: Boolean(env),
+  geminiKeyDetected: typeof env.GEMINI_API_KEY === "string" &&
+    env.GEMINI_API_KEY.length > 0,
+  rateLimiterDetected: Boolean(env.RATE_LIMITER)
+}
       });
     }
 
