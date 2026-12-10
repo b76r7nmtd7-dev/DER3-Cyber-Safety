@@ -1,113 +1,280 @@
-export default {
-  async fetch(request) {
-    const cors = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    };
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
+const VERSION = "3.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS, GET",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json; charset=utf-8"
+    }
+  });
+}
+
+function analyzeMessage(input) {
+  const text = String(input || "").trim();
+  const normalized = text.toLowerCase();
+
+  const rules = [
+    {
+      points: 35,
+      reason: "طلب كلمة المرور أو بيانات تسجيل الدخول",
+      patterns: [
+        /كلمة\s*المرور/,
+        /password/,
+        /login\s*details/,
+        /بيانات\s*الدخول/
+      ]
+    },
+    {
+      points: 40,
+      reason: "طلب رمز التحقق أو رمز OTP",
+      patterns: [
+        /رمز\s*التحقق/,
+        /رمز\s*التأكيد/,
+        /\botp\b/,
+        /verification\s*code/,
+        /one.time\s*password/
+      ]
+    },
+    {
+      points: 25,
+      reason: "وجود وعد بجائزة أو مكسب غير متوقع",
+      patterns: [
+        /ربحت/,
+        /فزت/,
+        /جائزة/,
+        /هدية/,
+        /مكافأة/,
+        /winner/,
+        /you have won/,
+        /prize/,
+        /reward/
+      ]
+    },
+    {
+      points: 30,
+      reason: "طلب تحويل أموال أو دفع مبلغ",
+      patterns: [
+        /حوّل\s*(?:الأموال|مبلغ|المال)/,
+        /تحويل\s*(?:الأموال|مبلغ|بنكي)/,
+        /أرسل\s*(?:الأموال|مبلغ|المال)/,
+        /ادفع\s*(?:الآن|مبلغ|رسوم)/,
+        /رسوم\s*استلام/,
+        /transfer\s+money/,
+        /send\s+money/,
+        /wire\s+transfer/,
+        /pay\s+now/
+      ]
+    },
+    {
+      points: 25,
+      reason: "وجود استعجال أو تهديد بإغلاق الحساب",
+      patterns: [
+        /بشكل\s*عاجل/,
+        /فورا/,
+        /خلال\s*دقائق/,
+        /سيتم\s*إغلاق/,
+        /حسابك\s*معلق/,
+        /عاجل\s*جدا/,
+        /immediately/,
+        /account suspended/,
+        /act now/,
+        /urgent/
+      ]
+    },
+    {
+      points: 20,
+      reason: "طلب معلومات شخصية أو مصرفية حساسة",
+      patterns: [
+        /رقم\s*البطاقة/,
+        /cvv/,
+        /رقم\s*الحساب\s*البنكي/,
+        /بيانات\s*البطاقة/,
+        /الرقم\s*السري/,
+        /bank details/,
+        /credit card/,
+        /social security/
+      ]
+    },
+    {
+      points: 20,
+      reason: "طلب الضغط على رابط مشبوه أو غير موثوق",
+      patterns: [
+        /اضغط\s*على\s*الرابط/,
+        /افتح\s*الرابط/,
+        /click\s+the\s+link/,
+        /verify\s+your\s+account/
+      ]
+    }
+  ];
+
+  const reasons = [];
+  let score = 0;
+
+  for (const rule of rules) {
+    if (rule.patterns.some(pattern => pattern.test(normalized))) {
+      score += rule.points;
+      reasons.push(rule.reason);
+    }
+  }
+
+  score = Math.min(score, 100);
+
+  let risk = "low";
+  if (score >= 60) risk = "high";
+  else if (score >= 30) risk = "medium";
+
+  if (!text) {
+    return {
+      risk: "unknown",
+      score: 0,
+      reasons: [],
+      advice: "أدخل نص الرسالة أولاً لإجراء التحليل."
+    };
+  }
+
+  if (reasons.length === 0) {
+    reasons.push("لم يتم العثور على مؤشرات الاحتيال المحددة في النص.");
+  }
+
+  let advice =
+    "لا ترسل بياناتك الشخصية أو المصرفية. تحقق من الجهة عبر قنواتها الرسمية.";
+
+  if (risk === "high") {
+    advice =
+      "توقف عن التفاعل مع الرسالة. لا تضغط على الروابط ولا ترسل كلمات المرور أو رموز التحقق أو الأموال.";
+  } else if (risk === "medium") {
+    advice =
+      "توخّ الحذر. لا تشارك معلومات حساسة، وتحقق من هوية المرسل عبر وسيلة رسمية مستقلة.";
+  }
+
+  return { risk, score, reasons, advice };
+}
+
+function analyzeUrl(input) {
+  const value = String(input || "").trim();
+
+  try {
+    const url = new URL(
+      value.includes("://") ? value : "https://" + value
+    );
+
+    const host = url.hostname.toLowerCase();
+    const reasons = [];
+
+    if (url.protocol !== "https:") {
+      reasons.push("الرابط لا يستخدم اتصال HTTPS.");
     }
 
-    const json = (data, status = 200) =>
-      new Response(JSON.stringify(data), {
-        status,
-        headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
-      });
+    if (url.username || url.password) {
+      reasons.push("الرابط يحتوي على بيانات دخول مضمنة.");
+    }
 
-    if (new URL(request.url).pathname === "/") {
+    if (host.startsWith("xn--") || host.includes(".xn--")) {
+      reasons.push("اسم النطاق يستخدم ترميزاً قد يخفي أحرفاً متشابهة.");
+    }
+
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+      reasons.push("الرابط يستخدم عنوان IP بدلاً من اسم نطاق معتاد.");
+    }
+
+    if (host.split(".").length >= 5) {
+      reasons.push("اسم النطاق يحتوي على مستويات فرعية كثيرة.");
+    }
+
+    if (/@/.test(value)) {
+      reasons.push("الرابط يحتوي على علامة @ قد تُستخدم للتضليل.");
+    }
+
+    if (reasons.length === 0) {
+      reasons.push("لم تظهر مؤشرات شكلية واضحة في الرابط.");
+    }
+
+    return {
+      host,
+      risk: reasons.length >= 3 ? "high" :
+            reasons.length >= 2 ? "medium" : "low",
+      reasons,
+      advice: "هذا فحص شكلي للرابط فقط، ولا يؤكد سلامة الموقع أو سمعته."
+    };
+  } catch {
+    return {
+      host: "",
+      risk: "unknown",
+      reasons: ["تعذر قراءة الرابط. تحقق من كتابته."],
+      advice: "لا تفتح روابط غير معروفة."
+    };
+  }
+}
+
+export default {
+  async fetch(request) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
+    }
+
+    const url = new URL(request.url);
+
+    if (request.method === "GET" && url.pathname === "/") {
       return json({
         success: true,
         project: "DER3 Cyber Safety",
         message: "مرحباً بك في درع للحماية الإلكترونية",
         status: "online",
-        version: "2.1"
+        version: VERSION
       });
     }
 
-    if (request.method !== "POST" ||
-        new URL(request.url).pathname !== "/api/analyze") {
-      return json({ success: false, message: "المسار غير موجود" }, 404);
+    if (request.method === "POST" &&
+        url.pathname === "/api/analyze") {
+      try {
+        const body = await request.json();
+        const result = analyzeMessage(body.text);
+
+        return json({
+          success: true,
+          analysis: result,
+          version: VERSION
+        });
+      } catch {
+        return json({
+          success: false,
+          error: "Invalid JSON request"
+        }, 400);
+      }
     }
 
-    try {
-      const body = await request.json();
-      const message = String(body.text || "").slice(0, 10000);
+    if (request.method === "POST" &&
+        url.pathname === "/api/analyze-url") {
+      try {
+        const body = await request.json();
 
-      if (!message.trim()) {
-        return json({ success: false, message: "أدخل نصاً للفحص" }, 400);
+        return json({
+          success: true,
+          analysis: analyzeUrl(body.url),
+          version: VERSION
+        });
+      } catch {
+        return json({
+          success: false,
+          error: "Invalid JSON request"
+        }, 400);
       }
-
-      let score = 0;
-      const reasons = [];
-
-      const rules = [
-        {
-          pattern: /(كلمة المرور|كلمه المرور|الرقم السري|رمز التحقق|رمز التأكيد|بيانات الدخول|بيانات حسابك|معلوماتك البنكية|رقم البطاقة|تأكيد الحساب|تحديث الحساب)/i,
-          points: 25,
-          reason: "طلب معلومات سرية أو بيانات حساب."
-        },
-        {
-          pattern: /(اربح|فزت|مبروك|جائزة|هدية مجانية|جائزة مجانية|سحب|استلم جائزتك|ربحت|مبروك عليك)/i,
-          points: 20,
-          reason: "وجود وعود بجوائز أو مكاسب مغرية."
-        },
-        {
-          pattern: /(بشكل عاجل|فورا|فوراً|خلال دقائق|آخر فرصة|سيتم إغلاق|سيتم ايقاف|سيتم إيقاف|حسابك مهدد|حسابك معلق|اضغط الآن|تحرك بسرعة)/i,
-          points: 20,
-          reason: "وجود عبارات استعجال أو تهديد."
-        },
-        {
-          pattern: /(password|login|account|bank|wallet|verify|verification|winner|prize|free|claim|urgent|suspended|click now)/i,
-          points: 20,
-          reason: "وجود كلمات مرتبطة بالتصيد أو الحسابات والجوائز."
-        },
-        {
-          pattern: /(https?:\/\/|www\.)/i,
-          points: 10,
-          reason: "تحتوي الرسالة على رابط يحتاج إلى التحقق."
-        },
-        {
-          pattern: /(أرسل|ارسل|حوّل|حول|ادفع|تحويل|رسوم|دفع مبلغ|بطاقة هدايا)/i,
-          points: 15,
-          reason: "طلب إرسال أموال أو إجراء تحويل."
-        }
-      ];
-
-      for (const rule of rules) {
-        if (rule.pattern.test(message)) {
-          score += rule.points;
-          reasons.push(rule.reason);
-        }
-      }
-
-      score = Math.min(score, 100);
-
-      const level =
-        score >= 60 ? "خطر مرتفع" :
-        score >= 30 ? "يحتاج إلى الحذر" :
-        "مؤشر خطورة منخفض";
-
-      const advice =
-        score >= 60
-          ? "لا تضغط على الروابط ولا ترسل أموالاً أو بيانات شخصية. تحقق من الجهة عبر قنواتها الرسمية."
-          : score >= 30
-          ? "تحقق من هوية المرسل والرابط قبل التفاعل معه."
-          : "لا تظهر مؤشرات قوية في الفحص الأولي، لكن تحقق دائماً من هوية المرسل.";
-
-      return json({
-        success: true,
-        analysis: {
-          score,
-          level,
-          reasons,
-          advice,
-          disclaimer: "هذا فحص آلي أولي، ولا يضمن اكتشاف جميع التهديدات."
-        }
-      });
-    } catch {
-      return json({ success: false, message: "تعذر تحليل النص." }, 400);
     }
+
+    return json({
+      success: false,
+      error: "Not found"
+    }, 404);
   }
 };
