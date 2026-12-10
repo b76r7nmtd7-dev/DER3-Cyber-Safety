@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b2d50">
+  <title>دِرع DER3 | لا تثق قبل أن تتحقق</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      background: #f2f6fb;
+      color: #17324d;
+      line-height: 1.8;
+    }
+    header {
+      background: linear-gradient(135deg,#092b4c,#1266a5);
+      color: white;
+      padding: 28px 20px 38px;
+      text-align: center;
+      border-radius: 0 0 28px 28px;
+    }
+    .logo {
+      width: 68px;
+      height: 68px;
+      border: 2px solid #8bd7ff;
+      border-radius: 20px;
+      margin: auto;
+      display: grid;
+      place-items: center;
+      font-size: 35px;
+      background: #ffffff18;
+    }
+    h1 { margin: 12px 0 0; font-size: 32px; }
+    header p { color: #d9edff; margin: 5px 0; }
+    main {
+      width: min(100% - 28px, 650px);
+      margin: 22px auto;
+    }
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 17px;
+      box-shadow: 0 5px 20px #17324d0c;
+    }
+    h2 { font-size: 20px; margin-top: 0; }
+    textarea {
+      width: 100%;
+      min-height: 135px;
+      padding: 14px;
+      border: 1px solid #cbd9e8;
+      border-radius: 12px;
+      font: inherit;
+      resize: vertical;
+    }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      background: #0879bd;
+      color: white;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+    .secondary {
+      background: #e8f3fc;
+      color: #075c96;
+    }
+    #result {
+      display: none;
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #edf5fc;
+      overflow-wrap: anywhere;
+    }
+    .note { font-size: 13px; color: #687d91; }
+    .feature {
+      padding: 10px 0;
+      border-bottom: 1px solid #edf1f5;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #75879a;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">🛡️</div>
+    <h1>دِرع DER3</h1>
+    <p>لا تثق قبل أن تتحقق</p>
+    <p>منصة توعوية للمساعدة في مواجهة الجرائم الإلكترونية</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>🔍 افحص رسالة مشبوهة</h2>
+      <p>ألصق نص الرسالة هنا لتحصل على قراءة أولية لمؤشرات الخطر.</p>
+      <textarea id="message" placeholder="مثال: مبروك! ربحت جائزة، اضغط الرابط وأدخل بياناتك..."></textarea>
+      <button onclick="analyze()">ابدأ الفحص</button>
+      <div id="result" aria-live="polite"></div>
+      <p class="note">هذا فحص توعوي أولي بالكلمات والمؤشرات، وليس حكماً مؤكداً أو تحليلاً بالذكاء الاصطناعي حتى الآن.</p>
+    </section>
+
+    <section class="card">
+      <h2>🛡️ كيف يحميك دِرع؟</h2>
+      <div class="feature">📩 رصد مؤشرات الاحتيال في الرسائل.</div>
+      <div class="feature">🔗 التوعية بمخاطر الروابط المشبوهة.</div>
+      <div class="feature">🎓 اختبارات لرفع الوعي الرقمي.</div>
+      <div class="feature">👨‍👩‍👧 إرشادات لحماية الأسرة.</div>
+    </section>
+
+    <section class="card">
+      <h2>🚨 تعرضت لمحاولة احتيال؟</h2>
+      <p>لا تضغط على الرابط، ولا ترسل كلمة مرور أو رمز تحقق أو بيانات بطاقة.</p>
+      <p>تواصل مع البنك فوراً إذا شاركت بيانات مالية، واستخدم قنوات الإبلاغ الرسمية في بلدك.</p>
+    </section>
+
+    <section class="card">
+      <h2>💡 رسالة دِرع</h2>
+      <p>توقف، تحقق، ثم قرر. لحظة من الوعي قد تحميك من خسارة كبيرة.</p>
+    </section>
+  </main>
+
+  <footer>دِرع DER3 © 2026 — مشروع للوعي والأمان الرقمي</footer>
+
+  <script>
+    function analyze() {
+      const message = document.getElementById("message").value.trim();
+      const result = document.getElementById("result");
+
+      if (!message) {
+        result.style.display = "block";
+        result.textContent = "يرجى كتابة الرسالة أولاً.";
+        return;
+      }
+
+      const indicators = [
+        ["ربحت", "ادعاء الفوز بجائزة"],
+        ["جائزة", "وعد بجائزة أو مكافأة"],
+        ["اضغط", "حث على اتخاذ إجراء سريع"],
+        ["كلمة المرور", "طلب أو ذكر بيانات الدخول"],
+        ["رمز التحقق", "ذكر رمز تحقق حساس"],
+        ["حسابك", "إشارة إلى الحساب الشخصي"],
+        ["عاجل", "لغة الاستعجال والضغط"],
+        ["تحديث بيانات", "طلب تحديث بيانات"],
+        ["تحويل", "طلب تحويل أموال"],
+        ["رابط", "الإشارة إلى رابط"]
+      ];
+
+      const found = indicators.filter(item =>
+        message.toLowerCase().includes(item[0].toLowerCase())
+      );
+
+      result.style.display = "block";
+
+      if (found.length) {
+        result.innerHTML =
+          "<strong>⚠️ رُصدت مؤشرات تستحق الانتباه:</strong><ul>" +
+          found.map(item => "<li>" + item[1] + "</li>").join("") +
+          "</ul><strong>نصيحة دِرع:</strong> لا تضغط على الروابط ولا تشارك بياناتك قبل التحقق من الجهة عبر قناة رسمية.";
+      } else {
+        result.innerHTML =
+          "<strong>لم يرصد الفحص الكلمات المحددة.</strong><br>هذا لا يعني أن الرسالة آمنة. تحقق من هوية المرسل والروابط والطلبات غير المعتادة.";
+      }
+    }
+  </script>
+</body>
+</html>
