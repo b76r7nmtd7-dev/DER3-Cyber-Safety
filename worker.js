@@ -1,5 +1,5 @@
-const VERSION = "4.4";
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
+const VERSION = "4.5";
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
 const MAX_TEXT_LENGTH = 6000;
 const MAX_BODY_SIZE = 20000;
@@ -405,13 +405,23 @@ async function analyzeWithGemini(text, env) {
   let lastError;
 
   for (const model of GEMINI_MODELS) {
-    try {
-      return await analyzeWithGeminiModel(text, env, model);
-    } catch (error) {
-      lastError = error;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        return await analyzeWithGeminiModel(text, env, model);
+      } catch (error) {
+        lastError = error;
 
-      // مفتاح مرفوض: لا فائدة من تجربة نموذج آخر
-      if ([401, 403].includes(error?.status)) break;
+        // مفتاح مرفوض: لا فائدة من تجربة نموذج آخر
+        if ([401, 403].includes(error?.status)) throw error;
+
+        // ازدحام مؤقت: أعد المحاولة مرة واحدة بعد فاصل قصير
+        if (error?.status === 503 && attempt === 1) {
+          await new Promise(r => setTimeout(r, 800));
+          continue;
+        }
+
+        break;
+      }
     }
   }
 
