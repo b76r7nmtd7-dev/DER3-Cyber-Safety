@@ -289,7 +289,20 @@ function displayResult(box, result) {
   score.textContent = "مؤشر الخطورة: " + result.score + "%";
   box.appendChild(score);
  }
+ const engine = document.createElement("p");
+ engine.className = "small";
 
+ if (result.engine === "gemini+rules") {
+  engine.textContent = "✨ مصدر التحليل: الذكاء الاصطناعي Gemini + الفحص المحلي";
+ } else if (result.engine === "rules-fallback") {
+  engine.textContent = "🛡️ مصدر التحليل: الفحص المحلي الاحتياطي — لم يكتمل اتصال Gemini";
+ } else if (result.engine === "rules") {
+  engine.textContent = "🛡️ مصدر التحليل: الفحص المحلي — الذكاء الاصطناعي غير متاح";
+ } else {
+  engine.textContent = "مصدر التحليل: غير محدد";
+ }
+
+ box.appendChild(engine);
  if (Array.isArray(result.reasons) && result.reasons.length) {
   const list = document.createElement("ul");
 
