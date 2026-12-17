@@ -1,477 +1,61 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#092b4c">
-
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-
-<title>دِرع DER3 | لا تثق قبل أن تتحقق</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>درع للحماية الإلكترونية</title>
+<meta name="description" content="افحص الرسائل والروابط المشبوهة قبل أن تتفاعل معها.">
+<meta name="theme-color" content="#12263A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+:root{
+  --ink:#12263A; --paper:#F6F7F4; --card:#FFFFFF; --line:#D9DED8; --muted:#56646F;
+  --high:#B3261E; --mid:#A85F00; --low:#1B6B4A; --unk:#56646F;
+  --focus:#1F5FBF;
+}
+@media (prefers-color-scheme: dark){
+  :root{--ink:#E8EEF3; --paper:#0F1B27; --card:#16283A; --line:#2C4157; --muted:#9DB0C0;
+    --high:#FF8A80; --mid:#F2B15C; --low:#6FD0A2; --unk:#9DB0C0; --focus:#7FB0FF;}
+}
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
- background:#f2f6fb;
- color:#17324d;
- line-height:1.8
-}
-header{
- background:linear-gradient(135deg,#092b4c,#087fbd);
- color:white;
- padding:30px 18px 38px;
- text-align:center;
- border-radius:0 0 28px 28px
-}
-.logo{
- width:70px;height:70px;margin:auto;
- border:2px solid #9cddff;
- border-radius:22px;
- display:grid;place-items:center;
- font-size:38px;
- background:#ffffff18
-}
-h1{font-size:32px;margin:8px 0 0}
-header p{color:#d9edff;margin:3px}
-.tag{
- display:inline-block;background:#ffffff20;
- padding:5px 15px;border-radius:30px;
- font-size:13px;margin-top:12px
-}
-main{width:min(100% - 26px,720px);margin:22px auto}
-.card{
- background:white;border-radius:18px;
- padding:19px;margin-bottom:16px;
- box-shadow:0 5px 22px #17324d0b;
- border:1px solid #e8eef5
-}
-h2{font-size:19px;margin:0 0 8px;color:#104d78}
-.desc{color:#65798d;font-size:14px;margin-top:0}
-textarea,input[type="text"]{
- width:100%;padding:13px;
- border:1px solid #cbd9e8;
- border-radius:12px;font:inherit;
- background:#fbfdff;color:#17324d
-}
-textarea{min-height:125px;resize:vertical}
-button{
- width:100%;border:0;border-radius:12px;
- background:#0879bd;color:white;
- padding:13px;font-size:16px;
- font-weight:bold;margin-top:10px;
- cursor:pointer
-}
-button:disabled{opacity:.6;cursor:wait}
-.result{
- display:none;margin-top:14px;padding:14px;
- border-radius:12px;background:#edf5fc;
- overflow-wrap:anywhere
-}
-.feature{padding:10px 0;border-bottom:1px solid #edf1f5}
-.feature:last-child{border:0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{
- background:#f2f7fc;border:1px solid #e1edf7;
- border-radius:14px;padding:13px;text-align:center;
- cursor:pointer
-}
-.tile span{display:block;font-size:26px}
-.tile b{font-size:14px}
-.notice{
- background:#fff8e8;border-right:4px solid #e5a52b;
- padding:12px;border-radius:10px;font-size:13px
-}
-footer{text-align:center;padding:20px;color:#75879a;font-size:12px}
-.small{font-size:12px;color:#718397}
-.question{padding:12px 0;border-bottom:1px solid #edf1f5}
-.option{
- display:block;margin:7px 0;padding:9px;
- background:#f4f8fc;border-radius:9px
-}
-.result ul{padding-right:22px}
-</style>
-</head>
-
-<body>
-
-<header>
- <div class="logo">🛡️</div>
- <h1>دِرع DER3</h1>
- <p>لا تثق قبل أن تتحقق</p>
- <p>منصتك للتوعية والحماية من الاحتيال الإلكتروني</p>
- <div class="tag">وعي رقمي • أمان • حماية المجتمع</div>
-</header>
-
-<main>
-
-<section class="card">
- <h2>🛡️ مركز الحماية الرقمية</h2>
- <p class="desc">اختر الخدمة التي تريد استخدامها.</p>
-
- <div class="grid">
-  <div class="tile" onclick="showSection('messages')">
-   <span>📩</span><b>تحليل الرسائل</b>
-  </div>
-  <div class="tile" onclick="showSection('links')">
-   <span>🔗</span><b>فحص الروابط</b>
-  </div>
-  <div class="tile" onclick="showSection('quiz')">
-   <span>🎓</span><b>اختبر وعيك</b>
-  </div>
-  <div class="tile" onclick="showSection('family')">
-   <span>👨‍👩‍👧</span><b>حماية الأسرة</b>
-  </div>
- </div>
-</section>
-
-<section class="card" id="messages">
- <h2>📩 تحليل رسالة مشبوهة</h2>
- <p class="desc">الصق نص الرسالة لفحص مؤشرات الخطر المحتملة.</p>
-
- <textarea id="message" placeholder="مثال: مبروك ربحت جائزة! اضغط الرابط وأدخل بياناتك..."></textarea>
-
- <button id="analyzeButton" onclick="analyzeMessage()">
-  ابدأ التحليل
- </button>
-
- <div class="result" id="messageResult" aria-live="polite"></div>
-
- <p class="small">
-  التحليل آلي أولي، ولا يمثل حكماً مؤكداً على سلامة الرسالة.
- </p>
-</section>
-
-<section class="card" id="links">
- <h2>🔗 فحص مبدئي للرابط</h2>
- <p class="desc">
-  أدخل الرابط لعرض بعض العلامات التي قد تستحق الانتباه.
-  لن يتم فتح الرابط.
- </p>
-
- <input id="urlInput" type="text" placeholder="https://example.com">
-
- <button onclick="checkLink()">افحص الرابط</button>
-
- <div class="result" id="linkResult" aria-live="polite"></div>
-
- <p class="small">
-  هذا فحص شكلي فقط، ولا يثبت أن الموقع آمن أو ضار.
- </p>
-</section>
-
-<section class="card" id="quiz">
- <h2>🎓 اختبر وعيك الرقمي</h2>
- <p class="desc">هل تستطيع اكتشاف محاولة الاحتيال؟</p>
-
- <div class="question">
-  <b>1. وصلتك رسالة تطلب رمز التحقق OTP. ماذا تفعل؟</b>
-  <label class="option">
-   <input type="radio" name="q1" value="0"> أرسل الرمز بسرعة
-  </label>
-  <label class="option">
-   <input type="radio" name="q1" value="1"> لا أشارك الرمز مع أحد
-  </label>
- </div>
-
- <div class="question">
-  <b>2. وصلك رابط جائزة من مرسل مجهول. ماذا تفعل؟</b>
-  <label class="option">
-   <input type="radio" name="q2" value="1"> أتحقق من الجهة عبر موقعها الرسمي
-  </label>
-  <label class="option">
-   <input type="radio" name="q2" value="0"> أضغط الرابط فوراً
-  </label>
- </div>
-
- <div class="question">
-  <b>3. اتصل شخص وادعى أنه من البنك وطلب كلمة المرور.</b>
-  <label class="option">
-   <input type="radio" name="q3" value="0"> أعطيه كلمة المرور
-  </label>
-  <label class="option">
-   <input type="radio" name="q3" value="1"> أنهي الاتصال وأتواصل مع البنك رسمياً
-  </label>
- </div>
-
- <button onclick="checkQuiz()">اعرض نتيجتي</button>
- <div class="result" id="quizResult" aria-live="polite"></div>
-</section>
-
-<section class="card" id="family">
- <h2>👨‍👩‍👧 دليل حماية الأسرة</h2>
- <div class="feature">🔐 استخدموا كلمات مرور قوية ومختلفة للحسابات.</div>
- <div class="feature">🔑 فعّلوا المصادقة الثنائية عند توفرها.</div>
- <div class="feature">📱 لا تشاركوا رموز التحقق مع أي شخص.</div>
- <div class="feature">🧒 علّموا الأطفال عدم فتح الروابط المجهولة.</div>
- <div class="feature">💬 تحدثوا مع أفراد الأسرة عن أساليب الاحتيال الجديدة.</div>
-</section>
-
-<section class="card">
- <h2>🚨 ماذا تفعل إذا تعرضت للاحتيال؟</h2>
- <div class="feature">1. أوقف التواصل مع المحتال ولا ترسل أموالاً إضافية.</div>
- <div class="feature">2. إذا شاركت بيانات مصرفية، اتصل بالبنك فوراً.</div>
- <div class="feature">3. غيّر كلمات المرور التي ربما انكشفت، من جهاز موثوق.</div>
- <div class="feature">4. احتفظ بالأدلة والرسائل ولقطات الشاشة.</div>
- <div class="feature">5. أبلغ الجهات المختصة عبر قنواتها الرسمية في بلدك.</div>
- <div class="notice">
-  لا تشارك كلمة المرور أو رمز التحقق أو بيانات البطاقة مع أي شخص.
- </div>
-</section>
-
-<section class="card">
- <h2>💡 رسالة دِرع</h2>
- <p>توقف، تحقق، ثم قرر. لحظة من الوعي قد تحميك من خسارة كبيرة.</p>
-</section>
-
-</main>
-
-<footer>
- دِرع DER3 © 2026<br>
- مشروع توعوي للحماية والأمان الرقمي
-</footer>
-
-<script>
-
-const DER3_API =
-
- "https://der3-cyber-safety.bilalali3262.workers.dev/api/analyze";
-
-function showSection(id) {
- const section = document.getElementById(id);
- if (section) {
-  section.scrollIntoView({
-   behavior: "smooth",
-   block: "start"
-
-  });
- }
-}
-
-async function der3Analyze(text) {
- const response = await fetch(DER3_API, {
-  method: "POST",
-  headers: {
-   "Content-Type": "application/json"
-  },
-  body: JSON.stringify({text: text})
- });
-
- const data = await response.json();
-
- if (!response.ok || !data.success || !data.analysis) {
-  throw new Error("تعذر إجراء التحليل");
- }
-
- return data.analysis;
-}
-
-function displayResult(box, result) {
- box.replaceChildren();
-
- const levels = {
-  high: "🔴 مؤشرات خطر مرتفعة",
-  medium: "🟠 يحتاج إلى الحذر",
-  low: "🟢 مؤشرات خطر منخفضة",
-  unknown: "⚪ لم يتم تحديد مستوى الخطر"
- };
-
- const heading = document.createElement("strong");
- heading.textContent =
-  levels[result.risk] || result.title || "نتيجة التحليل";
- box.appendChild(heading);
-
- if (result.score !== undefined) {
-  const score = document.createElement("p");
-  score.textContent = "مؤشر الخطورة: " + result.score + "%";
-  box.appendChild(score);
- }
- const engine = document.createElement("p");
- engine.className = "small";
-
- if (result.engine === "gemini+rules") {
-  engine.textContent = "✨ مصدر التحليل: الذكاء الاصطناعي Gemini + الفحص المحلي";
- } else if (result.engine === "rules-fallback") {
-  engine.textContent = "🛡️ مصدر التحليل: الفحص المحلي الاحتياطي — لم يكتمل اتصال Gemini";
- } else if (result.engine === "rules") {
-  engine.textContent = "🛡️ مصدر التحليل: الفحص المحلي — الذكاء الاصطناعي غير متاح";
- } else {
-  engine.textContent = "مصدر التحليل: غير محدد";
- }
-
- box.appendChild(engine);
- if (Array.isArray(result.reasons) && result.reasons.length) {
-  const list = document.createElement("ul");
-
-  result.reasons.forEach(reason => {
-   const item = document.createElement("li");
-   item.textContent = reason;
-   list.appendChild(item);
-  });
-
-  box.appendChild(list);
- }
-
- if (result.advice) {
-  const advice = document.createElement("p");
-  advice.textContent = "🛡️ نصيحة دِرع: " + result.advice;
-  box.appendChild(advice);
- }
-
- const disclaimer = document.createElement("p");
- disclaimer.className = "small";
- disclaimer.textContent =
-  "هذا فحص آلي أولي، ولا يضمن اكتشاف جميع التهديدات.";
- box.appendChild(disclaimer);
-}
-
-async function analyzeMessage() {
- const message = document.getElementById("message").value.trim();
- const box = document.getElementById("messageResult");
- const button = document.getElementById("analyzeButton");
-
- box.style.display = "block";
-
- if (!message) {
-  box.textContent = "يرجى كتابة الرسالة أولاً.";
-  return;
- }
-
- button.disabled = true;
- box.textContent = "⏳ يتصل درع بمحرك التحليل...";
-
- try {
-  const result = await der3Analyze(message);
-  displayResult(box, result);
- } catch (error) {
-  box.textContent =
-   "تعذر الاتصال بمحرك درع. تحقق من الإنترنت وحاول مجدداً.";
- } finally {
-  button.disabled = false;
- }
-}
-
-function checkLink() {
- const raw = document.getElementById("urlInput").value.trim();
- const box = document.getElementById("linkResult");
-
- box.style.display = "block";
- box.replaceChildren();
-
- if (!raw) {
-  box.textContent = "أدخل رابطاً أولاً.";
-  return;
- }
-
- let url;
-
- try {
-  url = new URL(raw);
-
-  if (!["http:", "https:"].includes(url.protocol)) {
-   throw new Error("صيغة غير مقبولة");
-  }
- } catch (error) {
-  box.textContent =
-   "صيغة الرابط غير صحيحة. أدخل رابطاً يبدأ بـ https://";
-  return;
- }
-
- const flags = [];
-
- if (url.protocol !== "https:") {
-  flags.push("الرابط لا يستخدم اتصال HTTPS.");
- }
-
- if (url.username || url.password) {
-  flags.push("الرابط يحتوي على بيانات دخول مضمنة.");
- }
-
- if (
-  url.hostname.startsWith("xn--") ||
-  url.hostname.includes(".xn--")
- ) {
-  flags.push("اسم النطاق يحتوي على صيغة أحرف دولية تحتاج إلى تحقق.");
- }
-
- if (url.hostname.split(".").length > 4) {
-  flags.push("اسم النطاق يحتوي على مستويات فرعية كثيرة.");
- }
-
- if (url.hostname.includes("-") && url.hostname.length > 20) {
-  flags.push("اسم النطاق طويل ويحتوي على شرطة.");
- }
-
- const heading = document.createElement("strong");
- heading.textContent = flags.length
-  ? "⚠️ توجد علامات تستحق التحقق:"
-  : "لم تظهر العلامات المحددة في هذا الفحص الشكلي.";
-
- box.appendChild(heading);
-
- if (flags.length) {
-  const list = document.createElement("ul");
-
-  flags.forEach(flag => {
-   const item = document.createElement("li");
-   item.textContent = flag;
-   list.appendChild(item);
-  });
-
-  box.appendChild(list);
- }
-
- const note = document.createElement("p");
- note.textContent =
-  "النطاق الذي أدخلته: " + url.hostname +
-  ". لا تفتح الرابط لمجرد أن هذا الفحص لم يجد علامات.";
-
- box.appendChild(note);
-}
-
-function checkQuiz() {
- const answers = ["q1", "q2", "q3"];
- let score = 0;
- let answered = 0;
-
- answers.forEach(name => {
-  const choice = document.querySelector(
-   'input[name="' + name + '"]:checked'
-  );
-
-  if (choice) {
-   answered++;
-   score += Number(choice.value);
-  }
- });
-
- const box = document.getElementById("quizResult");
- box.style.display = "block";
-
- if (answered < 3) {
-  box.textContent = "أجب عن الأسئلة الثلاثة أولاً.";
-  return;
- }
-
- box.textContent =
-  "نتيجتك: " + score + " من 3. " +
-  (score === 3
-   ? "ممتاز! لديك وعي جيد بأساسيات الحماية."
-   : "راجع الإرشادات وحاول مرة أخرى. التحقق قبل التصرف يحميك.");
-}
-
-</script>
-</body><script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("DER3 PWA activated"))
-      .catch(error => console.error("DER3 PWA error:", error));
-  });
-}
-</script> 
- 
-</html>
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",system-ui,sans-serif;
+  line-height:1.8;font-size:16px;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+header svg{flex:none;width:44px;height:44px}
+h1{font-size:1.5rem;line-height:1.3;margin:0;font-weight:700}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.tabs{display:flex;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tab{flex:1;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;
+  padding:12px 8px;font:inherit;font-weight:500;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label{display:block;font-weight:500;margin-bottom:6px}
+textarea,input{width:100%;font:inherit;color:var(--ink);background:var(--card);
+  border:1.5px solid var(--line);border-radius:10px;padding:12px}
+textarea{min-height:150px;resize:vertical}
+input{direction:ltr;text-align:left}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.count{font-size:.85rem;color:var(--muted)}
+button.go{font:inherit;font-weight:700;background:var(--ink);color:var(--paper);border:0;
+  border-radius:10px;padding:12px 22px;cursor:pointer;min-height:48px}
+button.go:disabled{opacity:.55;cursor:wait}
+.panel[hidden]{display:none}
+#result{margin-top:24px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px}
+.verdict{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px}
+.verdict h2{margin:0;font-size:1.25rem}
+.score{font-size:.95rem;color:var(--muted)}
+.meter{position:relative;height:12px;border-radius:6px;margin:6px 0 18px;
+  background:linear-gradient(to left,var(--low) 0 30%,var(--mid) 30% 60%,var(--high) 60% 100%);opacity:.9}
+.pin{position:absolute;top:-6px;width:4px;height:24px;background:var(--ink);border-radius:2px;
+  inset-inline-start:0;transform:translateX(50%)}
+.card h3{font-size:1rem;margin:16px 0 6px}
+.card ul{margin:0;padding-inline-start:22px}
+.card li{margin-bottom:4px}
+.source{font-size:.9rem;color:var(--muted);marg
