@@ -667,6 +667,87 @@ function analyzeUrl(input) {
 }
 
 // ========================================
+// ISMALICIOUS THREAT INTELLIGENCE
+// ========================================
+
+async function checkIsMaliciousReputation(rawUrl, env) {
+  const apiKey = env.ISMALICIOUS_API_KEY;
+  const apiSecret = env.ISMALICIOUS_API_SECRET;
+
+  if (!apiKey || !apiSecret) {
+    return { status: "not_configured" };
+  }
+
+  let hostname;
+
+  try {
+    const parsed = new URL(rawUrl);
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      return { status: "invalid_url" };
+    }
+
+    hostname = parsed.hostname;
+  } catch {
+    return { status: "invalid_url" };
+  }
+
+  try {
+    const credentials = btoa(`${apiKey}:${apiSecret}`);
+
+    const endpoint = new URL(
+      "https://api.ismalicious.com/check"
+    );
+
+    endpoint.searchParams.set("query", hostname);
+    endpoint.searchParams.set("enrichment", "basic");
+
+    const response = await fetch(endpoint.toString(), {
+      method: "GET",
+      headers: {
+        "Authorization": `Basic ${credentials}`,
+        "Accept": "application/json"
+      },
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      return { status: "auth_error" };
+    }
+
+    if (response.status === 429) {
+      return { status: "quota_limited" };
+    }
+
+    if (!response.ok) {
+      return { status: "unavailable" };
+    }
+
+    const data = await response.json();
+
+    if (typeof data.malicious !== "boolean") {
+      return { status: "unknown" };
+    }
+
+    return {
+      status: "checked",
+      malicious: data.malicious,
+      blocklistListed: data.blocklistListed === true,
+      blocklistHits:
+        Number.isFinite(data.blocklistHits)
+          ? data.blocklistHits
+          : 0,
+      verdict: data.evidence?.verdict || "unknown"
+    };
+
+  } catch (error) {
+    return {
+      status: "unavailable"
+    };
+  }
+}}
+
+// ========================================
 // REQUEST VALIDATION
 // ========================================
 
