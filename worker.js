@@ -745,7 +745,7 @@ async function checkIsMaliciousReputation(rawUrl, env) {
       status: "unavailable"
     };
   }
-}}
+}
 
 // ========================================
 // REQUEST VALIDATION
