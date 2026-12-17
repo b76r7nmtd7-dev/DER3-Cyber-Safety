@@ -1,0 +1,13 @@
+{
+  "name": "der3-cyber-safety",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "101",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ]
+}
