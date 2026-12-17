@@ -895,11 +895,46 @@ export default {
         });
       }
 
+      
+      const analysis = analyzeUrl(body.url);
+
+      const reputation = await checkIsMaliciousReputation(
+        body.url,
+        env
+      );
+
+      if (reputation.status === "checked") {
+        if (reputation.malicious === true) {
+          analysis.risk = "high";
+          analysis.score = Math.max(analysis.score, 85);
+          analysis.reasons.push(
+            "رصدت خدمة isMalicious مؤشرات تهديد عالية الثقة لهذا الرابط."
+          );
+          analysis.summary =
+            "تم رصد مؤشرات تهديد خارجية تستدعي تجنب الرابط.";
+        } else if (reputation.blocklistListed) {
+          analysis.reasons.push(
+            "ظهر النطاق في بعض قوائم الرصد الخارجية، ويحتاج إلى مراجعة؛ هذا لا يؤكد أنه ضار."
+          );
+        } else {
+          analysis.reasons.push(
+            "لم ترصد خدمة isMalicious مؤشراً عالي الثقة؛ وهذا لا يضمن سلامة الرابط."
+          );
+        }
+      } else {
+        analysis.reasons.push(
+          "تعذر إكمال فحص السمعة الخارجية: " +
+          reputation.status +
+          ". النتيجة تعتمد على الفحص المحلي فقط."
+        );
+      }
+
       return json({
         success: true,
-        analysis: analyzeUrl(body.url),
+        analysis,
         version: VERSION
       });
+
 
     } catch {
       return json({
