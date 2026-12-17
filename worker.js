@@ -1,4 +1,5 @@
-const VERSION = "4.6";
+
+const VERSION = "4.7";
 const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
 const MAX_TEXT_LENGTH = 6000;
@@ -78,7 +79,6 @@ async function checkRateLimit(request, env) {
     }
 
     return null;
-
   } catch {
     return json({
       success: false,
@@ -245,11 +245,7 @@ function validateAIResult(ai) {
 
   const score = Number(ai.score);
 
-  if (
-    !Number.isFinite(score) ||
-    score < 0 ||
-    score > 100
-  ) {
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
     throw new Error("Invalid AI score");
   }
 
@@ -411,10 +407,10 @@ async function analyzeWithGemini(text, env) {
       } catch (error) {
         lastError = error;
 
-        // مفتاح مرفوض: لا فائدة من تجربة نموذج آخر
-        if ([401, 403].includes(error?.status)) throw error;
+        if ([401, 403].includes(error?.status)) {
+          throw error;
+        }
 
-        // ازدحام مؤقت: أعد المحاولة مرة واحدة بعد فاصل قصير
         if (error?.status === 503 && attempt === 1) {
           await new Promise(r => setTimeout(r, 800));
           continue;
@@ -542,7 +538,8 @@ function analyzeUrl(input) {
       risk: "unknown",
       score: 0,
       reasons: ["الرابط فارغ أو أطول من الحد المسموح."],
-      advice: "أدخل رابطاً صالحاً."
+      summary: "تعذر إجراء الفحص لأن الرابط فارغ أو يتجاوز الحد المسموح.",
+      advice: "أدخل رابطاً صالحاً ثم أعد الفحص."
     };
   }
 
@@ -594,8 +591,8 @@ function analyzeUrl(input) {
       flag(15, "اسم النطاق يحتوي على مستويات فرعية كثيرة.");
     }
 
-    if (/@/.test(value)) {
-      flag(30, "الرابط يحتوي على علامة @ قد تستخدم للتضليل.");
+    if (url.username || url.password) {
+      // تم احتساب هذه العلامة أعلاه.
     }
 
     const shorteners = [
@@ -640,11 +637,20 @@ function analyzeUrl(input) {
 
     score = Math.min(score, 100);
 
+    const risk = classify(score);
+
+    const summary = risk === "high"
+      ? "تم العثور على عدة مؤشرات شكلية قوية تستدعي الحذر من هذا الرابط."
+      : risk === "medium"
+      ? "تم العثور على مؤشرات تستدعي الحذر والتحقق من وجهة الرابط."
+      : "لم تظهر مؤشرات شكلية واضحة على الرابط، لكن ذلك لا يثبت أنه آمن.";
+
     return {
       host,
-      risk: classify(score),
+      risk,
       score,
       reasons,
+      summary,
       advice: "هذا فحص شكلي للرابط فقط، ولا يؤكد سلامة الموقع أو سمعته. لا تفتح الروابط المشبوهة."
     };
 
@@ -654,7 +660,8 @@ function analyzeUrl(input) {
       risk: "unknown",
       score: 0,
       reasons: ["تعذر قراءة الرابط أو أن صيغته غير صحيحة."],
-      advice: "تحقق من الرابط ولا تفتح الروابط غير المعروفة."
+      summary: "تعذر تحليل الرابط بسبب مشكلة في صيغته.",
+      advice: "تحقق من صحة الرابط ولا تفتح الروابط غير المعروفة."
     };
   }
 }
@@ -723,7 +730,7 @@ export default {
 
     if (
       request.method === "GET" &&
-           ["/", "/status"].includes(url.pathname)
+      ["/", "/status"].includes(url.pathname)
     ) {
       return json({
         success: true,
