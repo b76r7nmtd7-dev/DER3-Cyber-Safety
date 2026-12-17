@@ -1,4 +1,4 @@
-const VERSION = "4.5";
+const VERSION = "4.6";
 const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
 const MAX_TEXT_LENGTH = 6000;
@@ -610,7 +610,7 @@ function analyzeUrl(input) {
     ];
 
     if (shorteners.includes(host)) {
-      flag(20, "الرابط يستخدم خدمة اختصار روابط.");
+      flag(30, "الرابط يستخدم خدمة اختصار روابط تخفي الوجهة الحقيقية.");
     }
 
     const suspiciousWords = [
