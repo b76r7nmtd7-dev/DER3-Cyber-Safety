@@ -1,5 +1,5 @@
-const VERSION = "4.3";
-const GEMINI_MODEL = "gemini-3.8-flash";
+const VERSION = "4.4";
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
 
 const MAX_TEXT_LENGTH = 6000;
 const MAX_BODY_SIZE = 20000;
@@ -280,14 +280,14 @@ function validateAIResult(ai) {
 // GEMINI ENGINE
 // ========================================
 
-async function analyzeWithGemini(text, env) {
+async function analyzeWithGeminiModel(text, env, model) {
   if (!env.GEMINI_API_KEY) {
     throw new Error("Gemini key missing");
   }
 
   const endpoint =
     "https://generativelanguage.googleapis.com/v1beta/models/" +
-    GEMINI_MODEL +
+    model +
     ":generateContent";
 
   const prompt = `
@@ -368,11 +368,14 @@ ${JSON.stringify(text)}
       } catch {}
 
       console.error("Gemini failed", {
+        model,
         status: response.status,
         reason
       });
 
-      throw new Error("Gemini request failed");
+      const err = new Error("Gemini request failed");
+      err.status = response.status;
+      throw err;
     }
 
     const result = await response.json();
@@ -396,6 +399,23 @@ ${JSON.stringify(text)}
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function analyzeWithGemini(text, env) {
+  let lastError;
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      return await analyzeWithGeminiModel(text, env, model);
+    } catch (error) {
+      lastError = error;
+
+      // مفتاح مرفوض: لا فائدة من تجربة نموذج آخر
+      if ([401, 403].includes(error?.status)) break;
+    }
+  }
+
+  throw lastError;
 }
 
 // ========================================
