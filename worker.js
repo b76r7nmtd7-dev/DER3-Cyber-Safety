@@ -723,7 +723,7 @@ export default {
 
     if (
       request.method === "GET" &&
-      url.pathname === "/"
+           ["/", "/status"].includes(url.pathname)
     ) {
       return json({
         success: true,
