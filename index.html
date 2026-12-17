@@ -5,6 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#092b4c">
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
 <title>دِرع DER3 | لا تثق قبل أن تتحقق</title>
 
 <style>
@@ -447,5 +451,14 @@ function checkQuiz() {
 }
 
 </script>
-</body>
+</body><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("DER3 PWA activated"))
+      .catch(error => console.error("DER3 PWA error:", error));
+  });
+}
+</script> 
+ 
 </html>
