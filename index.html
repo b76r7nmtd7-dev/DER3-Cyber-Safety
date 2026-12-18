@@ -3,21 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3a4a">
+<meta name="theme-color" content="#0a1f5c">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="دِرع DER3 | لا تثق قبل أن تتحقق">
+<meta property="og:description" content="افحص الرسائل والروابط المشبوهة قبل التفاعل معها.">
+<meta property="og:image" content="https://b76r7nmtd7-dev.github.io/DER3-Cyber-Safety/logo.png">
 <meta name="description" content="دِرع DER3: افحص الرسائل والروابط المشبوهة قبل التفاعل معها.">
 <title>دِرع DER3 | لا تثق قبل أن تتحقق</title>
 <style>
 :root{
-  --bg:#eef3f5; --card:#fff; --ink:#10222e; --mute:#5b7080; --line:#d3dde4;
-  --brand:#0b3a4a; --accent:#0b7285; --accent-ink:#fff; --soft:#e2edf1;
+  --bg:#eef2fa; --card:#fff; --ink:#0f1c3d; --mute:#566684; --line:#d2dbee;
+  --brand:#0a1f5c; --accent:#0a62d6; --accent-ink:#fff; --soft:#e1e9f7;
   --low:#1b7a46; --medium:#a35c00; --high:#b3261e; --unknown:#6b7b88;
-  --focus:#0b7285;
+  --focus:#0a62d6;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#0c1820; --card:#122430; --ink:#e6eef3; --mute:#98adbb; --line:#244050;
-    --brand:#071a22; --accent:#3bb4c9; --accent-ink:#06232b; --soft:#1a3342;
-    --low:#4cc38a; --medium:#f0a23b; --high:#ff7a70; --unknown:#98adbb; --focus:#3bb4c9;
+    --bg:#080f24; --card:#101b3a; --ink:#e8eefb; --mute:#9aaccb; --line:#22325e;
+    --brand:#050b1f; --accent:#4da3ff; --accent-ink:#04122b; --soft:#18284f;
+    --low:#4cc38a; --medium:#f0a23b; --high:#ff7a70; --unknown:#9aaccb; --focus:#4da3ff;
   }
 }
 *{box-sizing:border-box}
@@ -26,12 +31,12 @@ body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;
   font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,"Geeza Pro",Arial,sans-serif;
   padding-bottom:env(safe-area-inset-bottom)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-header{background:var(--brand);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px}
-.bar{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.bar svg{flex:none}
-.bar h1{margin:0;font-size:26px;font-weight:800;line-height:1.2}
-.bar p{margin:2px 0 0;color:#b9d6df;font-size:14px}
-.status{margin-inline-start:auto;font-size:12.5px;color:#cfe5ec;display:flex;align-items:center;gap:6px;white-space:nowrap}
+header{background:var(--brand);padding:calc(18px + env(safe-area-inset-top)) 16px 20px;text-align:center}
+header h1{margin:0}
+.plate{display:inline-block;background:#fff;border-radius:22px;padding:12px 24px 8px;box-shadow:0 6px 24px #0006}
+.plate img{display:block;height:150px;width:auto;max-width:100%}
+.slogan{margin:12px 0 6px;color:#c9d7f5;font-size:15px}
+.status{font-size:12.5px;color:#c9d7f5;display:inline-flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;background:#8aa;flex:none}
 .dot.on{background:#4cc38a}.dot.part{background:#f0a23b}.dot.off{background:#ff7a70}
 main{max-width:720px;margin:20px auto;padding:0 14px}
@@ -53,249 +58,4 @@ input{direction:ltr;text-align:left}
 .ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:13px 16px;font:inherit;cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 .note{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.err{margin-top:12px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--high) 12%,transparent);border:1px solid var(--high);color:var(--ink)}
-.result{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
-.verdict{display:flex;align-items:center;gap:16px}
-.gauge{position:relative;width:96px;height:96px;flex:none}
-.gauge svg{transform:rotate(-90deg)}
-.gauge circle{fill:none;stroke-width:10}
-.gauge .track{stroke:var(--soft)}
-.gauge .fill{stroke:var(--tone);stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.gauge b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--tone)}
-.res{--tone:var(--unknown)}.res.low{--tone:var(--low)}.res.medium{--tone:var(--medium)}.res.high{--tone:var(--high)}
-.verdict h3{margin:0;font-size:22px;color:var(--tone)}
-.verdict p{margin:2px 0 0;font-size:14px;color:var(--mute)}
-.result h4{margin:16px 0 4px;font-size:16px}
-.result ul{margin:0;padding-inline-start:20px}
-.result li{margin:3px 0}
-.links li{direction:ltr;text-align:left;font-size:14px}
-.tag{display:inline-block;margin-inline-start:6px;padding:0 8px;border-radius:999px;font-size:12px;background:var(--soft);direction:rtl}
-.disc{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--mute)}
-.tips{margin:0;padding-inline-start:20px}
-footer{text-align:center;color:var(--mute);font-size:13px;padding:14px 14px 28px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
-<header>
-  <div class="bar">
-    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4.5 5.5v5.8c0 4.4 3 8.3 7.5 10.2 4.5-1.9 7.5-5.8 7.5-10.2V5.5L12 2.5Z"/><path d="m8.6 12.2 2.4 2.4 4.4-4.6" stroke-linecap="round"/></svg>
-    <div><h1>دِرع DER3</h1><p>لا تثق قبل أن تتحقق</p></div>
-    <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">جارٍ الاتصال…</span></div>
-  </div>
-</header>
-
-<main>
-  <section class="card">
-    <h2>حمايتك تبدأ بالتحقق</h2>
-    <p class="lead">افحص الرسائل والروابط المشبوهة قبل أن تتفاعل معها.</p>
-
-    <div class="tabs" role="tablist" aria-label="نوع الفحص">
-      <button role="tab" id="tab-message" aria-selected="true" aria-controls="panel-message">تحليل رسالة</button>
-      <button role="tab" id="tab-url" aria-selected="false" aria-controls="panel-url" tabindex="-1">فحص رابط</button>
-    </div>
-
-    <div id="panel-message" role="tabpanel" aria-labelledby="tab-message">
-      <label for="message">الصق الرسالة التي وصلتك</label>
-      <textarea id="message" maxlength="6000" placeholder="الصق نص الرسالة هنا"></textarea>
-      <div class="row"><span id="counter">0 / 6000</span><span>اختصار الإرسال: Ctrl + Enter</span></div>
-      <div class="chips" aria-label="أمثلة للتجربة">
-        <button type="button" data-ex="0">مثال: رسالة بنك مزيفة</button>
-        <button type="button" data-ex="1">مثال: جائزة وهمية</button>
-        <button type="button" data-ex="2">مثال: رسالة توعوية</button>
-      </div>
-      <div class="actions">
-        <button class="primary" id="go-message" type="button">حلّل الرسالة</button>
-        <button class="ghost" id="clear-message" type="button">مسح</button>
-      </div>
-    </div>
-
-    <div id="panel-url" role="tabpanel" aria-labelledby="tab-url" hidden>
-      <label for="url">الرابط المشبوه</label>
-      <input id="url" type="url" inputmode="url" autocomplete="off" maxlength="2048" placeholder="https://example.com">
-      <div class="actions" style="margin-top:12px">
-        <button class="primary" id="go-url" type="button">افحص الرابط</button>
-        <button class="ghost" id="clear-url" type="button">مسح</button>
-      </div>
-    </div>
-
-    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويُرسَل اسم نطاق الرابط فقط إلى خدمة فحص السمعة. لا تُخزَّن رسالتك، وقد يُحفظ ناتج التحليل مؤقتًا كبصمة مشفّرة. احذف الأرقام الحساسة (البطاقات والرموز) قبل اللصق.</p>
-
-    <div class="err" id="err" role="alert" hidden></div>
-
-    <div class="result res" id="result" aria-live="polite" hidden>
-      <div class="verdict">
-        <div class="gauge">
-          <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42"/><circle class="fill" id="fill" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
-          <b id="score">0</b>
-        </div>
-        <div><h3 id="risk"></h3><p id="meta"></p></div>
-      </div>
-      <p id="summary"></p>
-      <h4>أسباب التقييم</h4><ul id="reasons"></ul>
-      <div id="linksBox" hidden><h4>روابط وُجدت في الرسالة</h4><ul class="links" id="links"></ul></div>
-      <h4>ما الذي تفعله الآن؟</h4><p id="advice"></p>
-      <div class="disc">هذه النتيجة تقديرية ولا تغني عن التحقق من الجهة عبر قناتها الرسمية. «منخفض» لا يعني «آمن».</div>
-      <small id="engine" style="color:var(--mute)"></small>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 style="font-size:17px">قواعد سريعة للحماية</h2>
-    <ul class="tips">
-      <li>لا تشارك كلمة المرور ولا رمز التحقق مع أي أحد، حتى لو ادّعى أنه من البنك.</li>
-      <li>لا تضغط على روابط وصلتك من مصدر لا تعرفه. افتح التطبيق أو الموقع الرسمي بنفسك.</li>
-      <li>تحقق من هوية المرسل قبل أي تحويل مالي.</li>
-      <li>الاستعجال والتهديد بإغلاق الحساب أسلوب احتيال شائع.</li>
-    </ul>
-  </section>
-</main>
-<footer>دِرع DER3 — منصة توعوية للحماية الإلكترونية</footer>
-
-<script>
-const API = "https://der3-cyber-safety.bilalali3262.workers.dev";
-const $ = id => document.getElementById(id);
-const TIMEOUT = 25000;
-
-const RISK = { low: "خطر منخفض", medium: "خطر متوسط", high: "خطر مرتفع", unknown: "غير محدد" };
-const CATS = {
-  phishing: "تصيّد", otp_theft: "سرقة رمز التحقق", fake_prize: "جائزة وهمية",
-  payment_fraud: "احتيال مالي", blackmail: "ابتزاز", impersonation: "انتحال جهة",
-  suspicious_link: "رابط مشبوه", none: "لا يوجد نمط واضح"
-};
-const CONF = { low: "ثقة منخفضة", medium: "ثقة متوسطة", high: "ثقة عالية" };
-const ENGINES = {
-  "gemini+rules": "تحليل بالذكاء الاصطناعي والقواعد", "rules": "تحليل بالقواعد",
-  "rules-fallback": "تحليل بالقواعد (تعذّر الذكاء الاصطناعي)", "rules+reputation": "فحص شكلي مع سمعة النطاق"
-};
-const EXAMPLES = [
-  "عزيزي العميل، تم إيقاف حسابك البنكي. اضغط على الرابط http://alrajhi-verify.xyz/login وأدخل رمز التحقق خلال 10 دقائق لتفادي الإغلاق.",
-  "مبروك! فزت بجائزة 50,000 ريال. حوّل رسوم استلام 300 ريال الآن عبر الرابط https://bit.ly/prize-sa",
-  "تنبيه من البنك: لا تشارك كلمة المرور أو رمز التحقق مع أي شخص، ولن نطلبها منك عبر الهاتف أو الرسائل."
-];
-
-async function checkStatus() {
-  const dot = $("dot"), box = $("status");
-  try {
-    const r = await fetch(API + "/status", { signal: AbortSignal.timeout(8000) });
-    const d = await r.json();
-    if (d.status !== "online") throw 0;
-    dot.className = "dot " + (d.ai ? "on" : "part");
-    box.textContent = d.ai ? "متصل · الذكاء الاصطناعي مفعّل" : "متصل · تحليل بالقواعد";
-  } catch {
-    dot.className = "dot off";
-    box.textContent = "تعذّر الاتصال بالمحرك";
-  }
-}
-
-function setTab(name) {
-  for (const t of ["message", "url"]) {
-    const on = t === name;
-    $("tab-" + t).setAttribute("aria-selected", on);
-    $("tab-" + t).tabIndex = on ? 0 : -1;
-    $("panel-" + t).hidden = !on;
-  }
-  $("result").hidden = true; $("err").hidden = true;
-}
-["message", "url"].forEach(t => {
-  $("tab-" + t).addEventListener("click", () => setTab(t));
-  $("tab-" + t).addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      const other = t === "message" ? "url" : "message";
-      setTab(other); $("tab-" + other).focus();
-    }
-  });
-});
-
-$("message").addEventListener("input", e => { $("counter").textContent = e.target.value.length + " / 6000"; });
-$("message").addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run("message"); });
-$("url").addEventListener("keydown", e => { if (e.key === "Enter") run("url"); });
-document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => {
-  $("message").value = EXAMPLES[+b.dataset.ex];
-  $("message").dispatchEvent(new Event("input")); $("message").focus();
-}));
-$("clear-message").addEventListener("click", () => { $("message").value = ""; $("message").dispatchEvent(new Event("input")); $("result").hidden = true; $("err").hidden = true; });
-$("clear-url").addEventListener("click", () => { $("url").value = ""; $("result").hidden = true; $("err").hidden = true; });
-$("go-message").addEventListener("click", () => run("message"));
-$("go-url").addEventListener("click", () => run("url"));
-
-function showError(msg) { const e = $("err"); e.textContent = msg; e.hidden = false; $("result").hidden = true; }
-
-async function run(kind) {
-  const btn = $(kind === "message" ? "go-message" : "go-url");
-  const idle = btn.textContent;
-  let path, payload;
-
-  if (kind === "message") {
-    const text = $("message").value.trim();
-    if (!text) return showError("أدخل نص الرسالة أولًا.");
-    path = "/api/analyze"; payload = { text };
-  } else {
-    const url = $("url").value.trim();
-    if (!url) return showError("أدخل الرابط أولًا.");
-    try { if (!/^https?:$/.test(new URL(url.includes("://") ? url : "https://" + url).protocol)) throw 0; }
-    catch { return showError("الرابط غير صحيح. مثال: https://example.com"); }
-    path = "/api/analyze-url"; payload = { url };
-  }
-
-  btn.disabled = true; btn.textContent = "جارٍ الفحص…";
-  $("err").hidden = true; $("result").hidden = true;
-
-  try {
-    const res = await fetch(API + path, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload), signal: AbortSignal.timeout(TIMEOUT)
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data || !data.success) {
-      throw new Error(typeof data?.error === "string" ? data.error : "تعذّر إتمام الفحص. حاول مرة أخرى.");
-    }
-    render(data.analysis);
-  } catch (e) {
-    showError(e.name === "TimeoutError" ? "استغرق الفحص وقتًا أطول من المعتاد. حاول مرة أخرى." :
-              e instanceof TypeError ? "تعذّر الوصول إلى الخدمة. تحقق من اتصالك بالإنترنت." : e.message);
-  } finally {
-    btn.disabled = false; btn.textContent = idle;
-  }
-}
-
-function render(a) {
-  const risk = RISK[a.risk] ? a.risk : "unknown";
-  const known = risk !== "unknown";
-  const score = Math.max(0, Math.min(100, Math.round(Number(a.score) || 0)));
-  const box = $("result");
-  box.className = "result res " + risk;
-
-  $("risk").textContent = RISK[risk];
-  $("score").textContent = known ? score : "—";
-  $("fill").style.strokeDashoffset = known ? 263.9 * (1 - score / 100) : 263.9;
-  const parts = [];
-  if (a.category && CATS[a.category]) parts.push(CATS[a.category]);
-  if (a.confidence && CONF[a.confidence]) parts.push(CONF[a.confidence]);
-  $("meta").textContent = parts.join(" · ");
-  $("summary").textContent = a.summary || "";
-  $("advice").textContent = a.advice || "توخَّ الحذر وتحقق من المصدر عبر قناة رسمية.";
-
-  const ul = $("reasons"); ul.replaceChildren();
-  (a.reasons || []).forEach(r => { const li = document.createElement("li"); li.textContent = r; ul.appendChild(li); });
-
-  const links = Array.isArray(a.links) ? a.links : [];
-  $("linksBox").hidden = !links.length;
-  const lu = $("links"); lu.replaceChildren();
-  links.forEach(l => {
-    const li = document.createElement("li");
-    li.textContent = l.host;
-    const t = document.createElement("span"); t.className = "tag"; t.textContent = RISK[l.risk] || "";
-    li.appendChild(t); lu.appendChild(li);
-  });
-
-  $("engine").textContent = (ENGINES[a.engine] || "") + (a.cached ? " · نتيجة محفوظة مؤقتًا" : "");
-  box.hidden = false;
-  box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
-}
-
-checkStatus();
-</script>
-</body>
-</html>
+.err{margin-top:
