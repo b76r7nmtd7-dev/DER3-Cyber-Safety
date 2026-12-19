@@ -235,7 +235,8 @@ async function run(kind) {
   } else {
     const url = $("url").value.trim();
     if (!url) return showError("أدخل الرابط أولًا.");
-        path = "/api/analyze-url"; payload = { url };
+            path = "/api/analyze-url"; payload = { url };
+  }
 
   btn.disabled = true; btn.textContent = "جارٍ الفحص…";
   $("err").hidden = true; $("result").hidden = true;
