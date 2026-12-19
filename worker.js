@@ -450,7 +450,7 @@ async function checkReputation(rawUrl, env) {
       signal: AbortSignal.timeout(LIMITS.rep)
     });
 
-    if (!res.ok) console.error("reputation_http", { status: res.status });
+if (!res.ok) console.error("reputation_http", { status: res.status, keyLen: key.length, secretLen: secret.length });
 
     if (res.status === 401 || res.status === 403) return { status: "auth_error" };
     if (res.status === 429) return { status: "quota_limited" };
