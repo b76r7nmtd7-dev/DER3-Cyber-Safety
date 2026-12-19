@@ -1,5 +1,5 @@
 /**
- * دِرع DER3 — Cloudflare Worker v5.0
+ * دِرع DER3 — Cloudflare Worker v5.1
  *
  * Bindings / variables:
  *   RATE_LIMITER        (Rate Limiting binding)           مطلوب
@@ -9,9 +9,15 @@
  *   GEMINI_MODELS       (var) مثال: "gemini-3.8-flash,gemini-3.5-flash-lite"
  *   CACHE               (KV)  اختياري — يخزّن نتيجة كل رسالة كبصمة SHA-256 فقط لمدة ساعة
  *   DEV_MODE            (var) "1" لتخطي حد الطلبات محليًا فقط
+ *
+ * تغييرات v5.1:
+ *   - مصادقة isMalicious عبر ترويسة X-API-KEY (base64 لـ key:secret) بدل Basic.
+ *   - رسائل فشل واضحة لكل حالة (غير مفعّل / مصادقة / حد الطلبات / غير متاح).
+ *   - حقل reputation في استجابة فحص الرابط، وحقل reputation في /status.
+ *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.0";
+const VERSION = "5.1";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -414,6 +420,9 @@ function scoreUrl(input) {
 // ============================================================
 // سمعة الرابط (isMalicious) — اختياري
 // ============================================================
+// المصادقة: ترويسة X-API-KEY وقيمتها base64 لـ "apiKey:apiSecret".
+// الحالات المُرجعة: not_configured | invalid_url | auth_error |
+//                   quota_limited | unavailable | unknown | checked
 
 async function checkReputation(rawUrl, env) {
   const key = env.ISMALICIOUS_API_KEY, secret = env.ISMALICIOUS_API_SECRET;
@@ -434,26 +443,44 @@ async function checkReputation(rawUrl, env) {
     endpoint.searchParams.set("enrichment", "basic");
 
     const res = await fetch(endpoint.toString(), {
-      headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}`, Accept: "application/json" },
+      headers: {
+        "X-API-KEY": btoa(`${key}:${secret}`),
+        Accept: "application/json"
+      },
       signal: AbortSignal.timeout(LIMITS.rep)
     });
 
-    if (res.status === 401 || res.status === 403) { console.error("reputation auth error"); return { status: "auth_error" }; }
+    if (!res.ok) console.error("reputation_http", { status: res.status });
+
+    if (res.status === 401 || res.status === 403) return { status: "auth_error" };
     if (res.status === 429) return { status: "quota_limited" };
     if (!res.ok) return { status: "unavailable" };
 
     const data = await res.json();
-    if (typeof data.malicious !== "boolean") return { status: "unknown" };
+    if (typeof data.malicious !== "boolean") {
+      console.error("reputation_shape", { keys: Object.keys(data || {}).slice(0, 12) });
+      return { status: "unknown" };
+    }
     return {
       status: "checked",
       malicious: data.malicious,
       listed: data.blocklistListed === true,
       hits: Number.isFinite(data.blocklistHits) ? data.blocklistHits : 0
     };
-  } catch {
+  } catch (e) {
+    console.error("reputation_error", String(e?.name || e).slice(0, 80));
     return { status: "unavailable" };
   }
 }
+
+const REPUTATION_FAILURE = {
+  not_configured: "فحص السمعة الخارجية غير مفعّل في الخادم حاليًا.",
+  auth_error: "تعذّر فحص السمعة الخارجية بسبب مشكلة في مصادقة الخدمة.",
+  quota_limited: "بلغ فحص السمعة الخارجية حدّه المؤقت من الطلبات.",
+  unavailable: "خدمة فحص السمعة الخارجية غير متاحة مؤقتًا.",
+  unknown: "أعادت خدمة السمعة الخارجية ردًّا غير مفهوم.",
+  invalid_url: "تعذّر تجهيز الرابط لفحص السمعة الخارجية."
+};
 
 // ============================================================
 // Gemini
@@ -676,7 +703,8 @@ async function analyzeUrl(input, env) {
       reasons.push("لم ترصد خدمة السمعة الخارجية تهديدًا مؤكدًا؛ وهذا لا يضمن سلامة الرابط.");
     }
   } else {
-    reasons.push("لم يكتمل فحص السمعة الخارجية؛ النتيجة تعتمد على الفحص الشكلي فقط.");
+    const why = REPUTATION_FAILURE[rep.status] || "لم يكتمل فحص السمعة الخارجية.";
+    reasons.push(`${why} النتيجة تعتمد على الفحص الشكلي فقط.`);
   }
 
   score = Math.min(100, score);
@@ -696,6 +724,7 @@ async function analyzeUrl(input, env) {
       ? "هذا فحص شكلي لا يؤكد سلامة الموقع. لا تُدخل بياناتك إلا إذا وصلت إلى الرابط من مصدر موثوق."
       : "لا تفتح الرابط ولا تُدخل أي بيانات فيه. إن ادّعى أنه من جهة معروفة، افتح موقعها أو تطبيقها الرسمي مباشرة.",
     engine: rep.status === "checked" ? "rules+reputation" : "rules",
+    reputation: rep.status,
     links: []
   };
 }
@@ -755,6 +784,7 @@ async function route(request, env, ctx, reply) {
       status: "online",
       version: VERSION,
       ai: Boolean(env.GEMINI_API_KEY),
+      reputation: Boolean(env.ISMALICIOUS_API_KEY && env.ISMALICIOUS_API_SECRET),
       protection: Boolean(env.RATE_LIMITER)
     });
   }
@@ -799,4 +829,3 @@ export default {
     }
   }
 };
-
