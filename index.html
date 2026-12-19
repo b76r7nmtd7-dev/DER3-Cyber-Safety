@@ -114,14 +114,14 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:14px 14px 28px
 
     <div id="panel-url" role="tabpanel" aria-labelledby="tab-url" hidden>
       <label for="url">الرابط المشبوه</label>
-      <input id="url" type="url" inputmode="url" autocomplete="off" maxlength="2048" placeholder="https://example.com">
+  <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://example.com">
       <div class="actions" style="margin-top:12px">
         <button class="primary" id="go-url" type="button">افحص الرابط</button>
         <button class="ghost" id="clear-url" type="button">مسح</button>
       </div>
     </div>
 
-    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويُرسَل اسم نطاق الرابط فقط إلى خدمة فحص السمعة. لا تُخزَّن رسالتك، وقد يُحفظ ناتج التحليل مؤقتًا كبصمة مشفّرة. احذف الأرقام الحساسة (البطاقات والرموز) قبل اللصق.</p>
+    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل اسم نطاقه فقط إلى خدمة فحص السمعة. احذف الأرقام الحساسة (البطاقات والرموز) قبل اللصق.</p>
 
     <div class="err" id="err" role="alert" hidden></div>
 
@@ -183,7 +183,7 @@ async function checkStatus() {
     const d = await r.json();
     if (d.status !== "online") throw 0;
     dot.className = "dot " + (d.ai ? "on" : "part");
-    box.textContent = d.ai ? "متصل · الذكاء الاصطناعي مفعّل" : "متصل · تحليل بالقواعد";
+        box.textContent = (d.ai ? "متصل · الذكاء الاصطناعي مفعّل" : "متصل · تحليل بالقواعد") + (d.reputation ? " · فحص السمعة مفعّل" : "");
   } catch {
     dot.className = "dot off";
     box.textContent = "تعذّر الاتصال بالمحرك";
@@ -235,10 +235,7 @@ async function run(kind) {
   } else {
     const url = $("url").value.trim();
     if (!url) return showError("أدخل الرابط أولًا.");
-    try { if (!/^https?:$/.test(new URL(url.includes("://") ? url : "https://" + url).protocol)) throw 0; }
-    catch { return showError("الرابط غير صحيح. مثال: https://example.com"); }
-    path = "/api/analyze-url"; payload = { url };
-  }
+        path = "/api/analyze-url"; payload = { url };
 
   btn.disabled = true; btn.textContent = "جارٍ الفحص…";
   $("err").hidden = true; $("result").hidden = true;
@@ -291,7 +288,8 @@ function render(a) {
     li.appendChild(t); lu.appendChild(li);
   });
 
-  $("engine").textContent = (ENGINES[a.engine] || "") + (a.cached ? " · نتيجة محفوظة مؤقتًا" : "");
+  const repNote = a.reputation && a.reputation !== "checked" ? " · فحص السمعة الخارجية لم يكتمل" : "";
+  $("engine").textContent = (ENGINES[a.engine] || "") + repNote + (a.cached ? " · نتيجة محفوظة مؤقتًا" : "");
   box.hidden = false;
   box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
 }
