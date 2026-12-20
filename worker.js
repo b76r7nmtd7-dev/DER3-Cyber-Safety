@@ -24,7 +24,10 @@
 
 const VERSION = "5.2";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
+const DEFAULT_ORIGINS = [
+  "https://b76r7nmtd7-dev.github.io",
+  "https://der3-cyber-safety.bilalali3262.workers.dev"
+];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
 const CACHE_TTL = 3600;
 const CATEGORIES = [
