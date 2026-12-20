@@ -10,6 +10,10 @@
  *   CACHE               (KV)  اختياري — يخزّن نتيجة كل رسالة كبصمة SHA-256 فقط لمدة ساعة
  *   DEV_MODE            (var) "1" لتخطي حد الطلبات محليًا فقط
  *
+ * تغييرات v5.3:
+ *   - يتسامح مع خطأ إملائي في اسم سر isMalicious (أي اسم يبدأ بـ ISMAL وينتهي بـ KEY أو SECRET).
+ *   - /status يعرض أسماء الأسرار الموجودة (أسماء فقط) وهل قيمتها غير فارغة.
+ *
  * تغييرات v5.2:
  *   - تنظيف قيم أسرار isMalicious (مسافات/أسطر/علامات اقتباس) قبل الإرسال.
  *   - عند الرفض تظهر في سبب التقييم: رمز HTTP وطولا المفتاح والسر (بدون القيم) — للتشخيص المؤقت.
@@ -22,12 +26,9 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.2";
+const VERSION = "5.3";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const DEFAULT_ORIGINS = [
-  "https://b76r7nmtd7-dev.github.io",
-  "https://der3-cyber-safety.bilalali3262.workers.dev"
-];
+const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
 const CACHE_TTL = 3600;
 const CATEGORIES = [
@@ -432,9 +433,25 @@ function scoreUrl(input) {
 // الحالات المُرجعة: not_configured | invalid_url | auth_error |
 //                   quota_limited | unavailable | unknown | checked
 
+function getCred(env, exact, tail) {
+  const ok = n => env[n] != null && String(env[n]).trim() !== "";
+  if (ok(exact)) return env[exact];
+  const rx = new RegExp(tail + "$", "i");
+  const alt = Object.keys(env).find(n => /^ISMAL/i.test(n) && rx.test(n) && ok(n));
+  return alt ? env[alt] : "";
+}
+
+function reputationEnvNames(env) {
+  const out = {};
+  for (const n of Object.keys(env)) {
+    if (/ISMAL/i.test(n)) out[n] = env[n] != null && String(env[n]).trim() !== "";
+  }
+  return out;
+}
+
 async function checkReputation(rawUrl, env) {
   const clean = v => String(v == null ? "" : v).trim().replace(/^["\u201C\u201D']+|["\u201C\u201D']+$/g, "").trim();
-  const key = clean(env.ISMALICIOUS_API_KEY), secret = clean(env.ISMALICIOUS_API_SECRET);
+  const key = clean(getCred(env, "ISMALICIOUS_API_KEY", "KEY")), secret = clean(getCred(env, "ISMALICIOUS_API_SECRET", "SECRET"));
   if (!key || !secret) return { status: "not_configured" };
   const diag = { keyLen: key.length, secretLen: secret.length };
 
@@ -795,8 +812,9 @@ async function route(request, env, ctx, reply) {
       status: "online",
       version: VERSION,
       ai: Boolean(env.GEMINI_API_KEY),
-      reputation: Boolean(env.ISMALICIOUS_API_KEY && env.ISMALICIOUS_API_SECRET),
-      reputationVars: { key: Boolean(env.ISMALICIOUS_API_KEY), secret: Boolean(env.ISMALICIOUS_API_SECRET) },
+      reputation: Boolean(getCred(env, "ISMALICIOUS_API_KEY", "KEY") && getCred(env, "ISMALICIOUS_API_SECRET", "SECRET")),
+      reputationVars: { key: Boolean(getCred(env, "ISMALICIOUS_API_KEY", "KEY")), secret: Boolean(getCred(env, "ISMALICIOUS_API_SECRET", "SECRET")) },
+      reputationEnv: reputationEnvNames(env),
       protection: Boolean(env.RATE_LIMITER)
     });
   }
