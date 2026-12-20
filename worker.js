@@ -10,6 +10,11 @@
  *   CACHE               (KV)  اختياري — يخزّن نتيجة كل رسالة كبصمة SHA-256 فقط لمدة ساعة
  *   DEV_MODE            (var) "1" لتخطي حد الطلبات محليًا فقط
  *
+ * تغييرات v5.2:
+ *   - تنظيف قيم أسرار isMalicious (مسافات/أسطر/علامات اقتباس) قبل الإرسال.
+ *   - عند الرفض تظهر في سبب التقييم: رمز HTTP وطولا المفتاح والسر (بدون القيم) — للتشخيص المؤقت.
+ *   - /status يوضّح هل المفتاح والسر موجودان كلٌّ على حدة.
+ *
  * تغييرات v5.1:
  *   - مصادقة isMalicious عبر ترويسة X-API-KEY (base64 لـ key:secret) بدل Basic.
  *   - رسائل فشل واضحة لكل حالة (غير مفعّل / مصادقة / حد الطلبات / غير متاح).
@@ -17,7 +22,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.1";
+const VERSION = "5.2";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -425,8 +430,10 @@ function scoreUrl(input) {
 //                   quota_limited | unavailable | unknown | checked
 
 async function checkReputation(rawUrl, env) {
-  const key = env.ISMALICIOUS_API_KEY, secret = env.ISMALICIOUS_API_SECRET;
+  const clean = v => String(v == null ? "" : v).trim().replace(/^["\u201C\u201D']+|["\u201C\u201D']+$/g, "").trim();
+  const key = clean(env.ISMALICIOUS_API_KEY), secret = clean(env.ISMALICIOUS_API_SECRET);
   if (!key || !secret) return { status: "not_configured" };
+  const diag = { keyLen: key.length, secretLen: secret.length };
 
   let hostname;
   try {
@@ -450,11 +457,11 @@ async function checkReputation(rawUrl, env) {
       signal: AbortSignal.timeout(LIMITS.rep)
     });
 
-if (!res.ok) console.error("reputation_http", { status: res.status, keyLen: key.length, secretLen: secret.length });
+    if (!res.ok) console.error("reputation_http", { status: res.status });
 
-    if (res.status === 401 || res.status === 403) return { status: "auth_error" };
-    if (res.status === 429) return { status: "quota_limited" };
-    if (!res.ok) return { status: "unavailable" };
+    if (res.status === 401 || res.status === 403) return { status: "auth_error", http: res.status, ...diag };
+    if (res.status === 429) return { status: "quota_limited", http: 429 };
+    if (!res.ok) return { status: "unavailable", http: res.status };
 
     const data = await res.json();
     if (typeof data.malicious !== "boolean") {
@@ -704,7 +711,8 @@ async function analyzeUrl(input, env) {
     }
   } else {
     const why = REPUTATION_FAILURE[rep.status] || "لم يكتمل فحص السمعة الخارجية.";
-    reasons.push(`${why} النتيجة تعتمد على الفحص الشكلي فقط.`);
+    const dbg = rep.http ? ` [HTTP ${rep.http}${rep.keyLen != null ? ` · key ${rep.keyLen} · secret ${rep.secretLen}` : ""}]` : "";
+    reasons.push(`${why}${dbg} النتيجة تعتمد على الفحص الشكلي فقط.`);
   }
 
   score = Math.min(100, score);
@@ -785,6 +793,7 @@ async function route(request, env, ctx, reply) {
       version: VERSION,
       ai: Boolean(env.GEMINI_API_KEY),
       reputation: Boolean(env.ISMALICIOUS_API_KEY && env.ISMALICIOUS_API_SECRET),
+      reputationVars: { key: Boolean(env.ISMALICIOUS_API_KEY), secret: Boolean(env.ISMALICIOUS_API_SECRET) },
       protection: Boolean(env.RATE_LIMITER)
     });
   }
