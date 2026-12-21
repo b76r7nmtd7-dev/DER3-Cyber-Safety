@@ -459,7 +459,7 @@ try {
 
   try {
     const endpoint = new URL("https://api.ismalicious.com/check");
-    endpoint.searchParams.set("query", hostname);
+    endpoint.searchParams.set("query", indicator);
     endpoint.searchParams.set("enrichment", "basic");
 
     const res = await fetch(endpoint.toString(), {
