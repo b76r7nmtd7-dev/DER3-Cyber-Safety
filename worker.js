@@ -441,19 +441,10 @@ function getCred(env, exact, tail) {
   return alt ? env[alt] : "";
 }
 
-function reputationEnvNames(env) {
-  const out = {};
-  for (const n of Object.keys(env)) {
-    if (/ISMAL/i.test(n)) out[n] = env[n] != null && String(env[n]).trim() !== "";
-  }
-  return out;
-}
-
 async function checkReputation(rawUrl, env) {
   const clean = v => String(v == null ? "" : v).trim().replace(/^["\u201C\u201D']+|["\u201C\u201D']+$/g, "").trim();
   const key = clean(getCred(env, "ISMALICIOUS_API_KEY", "KEY")), secret = clean(getCred(env, "ISMALICIOUS_API_SECRET", "SECRET"));
   if (!key || !secret) return { status: "not_configured" };
-  const diag = { keyLen: key.length, secretLen: secret.length };
 
   let hostname;
   try {
@@ -479,7 +470,7 @@ async function checkReputation(rawUrl, env) {
 
     if (!res.ok) console.error("reputation_http", { status: res.status });
 
-    if (res.status === 401 || res.status === 403) return { status: "auth_error", http: res.status, ...diag };
+    if (res.status === 401 || res.status === 403) return { status: "auth_error", http: res.status };
     if (res.status === 429) return { status: "quota_limited", http: 429 };
     if (!res.ok) return { status: "unavailable", http: res.status };
 
@@ -628,7 +619,9 @@ async function analyzeWithGemini(text, links, env) {
 function mergeScores(aiScore, local) {
   let s = Math.round(aiScore * 0.7 + local * 0.3);
   if (aiScore >= 80) s = Math.max(s, aiScore);        // لا نخفّف حكمًا قويًا
-  if (local >= 70 && aiScore < 30) s = Math.max(s, 35); // خلاف حاد → على الأقل «متوسط»
+  // Gemini لا يستطيع خفض تقييم القواعد (حماية من Prompt Injection)
+  if (local >= 60) s = Math.max(s, local);
+  else if (local >= 30) s = Math.max(s, 30);
   return Math.min(100, s);
 }
 
@@ -731,8 +724,7 @@ async function analyzeUrl(input, env) {
     }
   } else {
     const why = REPUTATION_FAILURE[rep.status] || "لم يكتمل فحص السمعة الخارجية.";
-    const dbg = rep.http ? ` [HTTP ${rep.http}${rep.keyLen != null ? ` · key ${rep.keyLen} · secret ${rep.secretLen}` : ""}]` : "";
-    reasons.push(`${why}${dbg} النتيجة تعتمد على الفحص الشكلي فقط.`);
+    reasons.push(`${why} النتيجة تعتمد على الفحص الشكلي فقط.`);
   }
 
   score = Math.min(100, score);
@@ -780,6 +772,15 @@ async function enforceRateLimit(request, env) {
   }
 }
 
+// سقف عام لكل المستخدمين (يُحسب لكل مركز بيانات في Cloudflare)
+async function enforceGlobalLimit(env) {
+  if (!env.GLOBAL_LIMITER) return;
+  const { success } = await env.GLOBAL_LIMITER.limit({ key: "global" });
+  if (!success) {
+    throw new HttpError(429, "BUSY", "الخدمة مشغولة حاليًا. حاول بعد دقيقة.", { headers: { "Retry-After": "60" } });
+  }
+}
+
 async function readJson(request) {
   const type = (request.headers.get("Content-Type") || "").toLowerCase();
   if (!type.includes("application/json")) throw new HttpError(415, "BAD_CONTENT_TYPE", "يجب إرسال البيانات بصيغة JSON.");
@@ -813,8 +814,6 @@ async function route(request, env, ctx, reply) {
       version: VERSION,
       ai: Boolean(env.GEMINI_API_KEY),
       reputation: Boolean(getCred(env, "ISMALICIOUS_API_KEY", "KEY") && getCred(env, "ISMALICIOUS_API_SECRET", "SECRET")),
-      reputationVars: { key: Boolean(getCred(env, "ISMALICIOUS_API_KEY", "KEY")), secret: Boolean(getCred(env, "ISMALICIOUS_API_SECRET", "SECRET")) },
-      reputationEnv: reputationEnvNames(env),
       protection: Boolean(env.RATE_LIMITER)
     });
   }
@@ -830,6 +829,7 @@ async function route(request, env, ctx, reply) {
   }
 
   await enforceRateLimit(request, env);
+  await enforceGlobalLimit(env);
   const body = await readJson(request);
 
   const analysis = url.pathname === "/api/analyze"
