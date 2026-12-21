@@ -446,14 +446,16 @@ async function checkReputation(rawUrl, env) {
   const key = clean(getCred(env, "ISMALICIOUS_API_KEY", "KEY")), secret = clean(getCred(env, "ISMALICIOUS_API_SECRET", "SECRET"));
   if (!key || !secret) return { status: "not_configured" };
 
-  let hostname;
-  try {
-    const u = new URL(String(rawUrl).includes("://") ? rawUrl : "https://" + rawUrl);
-    if (!["http:", "https:"].includes(u.protocol)) return { status: "invalid_url" };
-    hostname = u.hostname;
-  } catch {
-    return { status: "invalid_url" };
-  }
+  let indicator;
+try {
+  const u = new URL(String(rawUrl).includes("://") ? rawUrl : "https://" + rawUrl);
+  if (!["http:", "https:"].includes(u.protocol)) return { status: "invalid_url" };
+
+  // إرسال النطاق ومسار الصفحة دون معاملات الرابط أو الجزء بعد #
+  indicator = u.origin + u.pathname;
+} catch {
+  return { status: "invalid_url" };
+}
 
   try {
     const endpoint = new URL("https://api.ismalicious.com/check");
