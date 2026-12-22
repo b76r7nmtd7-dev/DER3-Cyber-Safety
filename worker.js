@@ -672,11 +672,10 @@ async function analyzeMessage(input, env, ctx) {
     const ai = await analyzeWithGemini(redactNumbers(text), local.links.map(l => l.host), env);
     const score = mergeScores(ai.score, local.score);
     const risk = classify(score);
-    // لا تكرر سبب رمز التحقق إن ذكره الذكاء الاصطناعي
-    const aiMentionsOtp = ai.reasons.some(r => /رمز|otp/i.test(r));
-    const otpReason = RULES.find(r => r.key === "otp").reason;
-    const extra = local.reasons.filter(r => !(aiMentionsOtp && r === otpReason));
-    const reasons = [...new Set([...ai.reasons, ...extra])].slice(0, 10);
+  // أسباب القواعد تظهر فقط إن لم يعطِ الذكاء الاصطناعي أسبابًا
+// أو رأى الخطر منخفضًا بينما رأته القواعد أعلى
+const useLocal = !ai.reasons.length || classify(ai.score) !== risk;
+const reasons = [...new Set([...ai.reasons, ...(useLocal ? local.reasons : [])])].slice(0, 10);
 
     const result = {
       ...base,
