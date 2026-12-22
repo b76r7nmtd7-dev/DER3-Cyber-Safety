@@ -838,7 +838,7 @@ async function route(request, env, ctx, reply) {
   if (request.method !== "POST") {
     throw new HttpError(405, "METHOD_NOT_ALLOWED", "الطريقة غير مسموحة.", { headers: { Allow: "POST, OPTIONS" } });
   }
-    if (!origin || !allowedOrigins(env).includes(origin)) {
+   if (!origin || (origin !== url.origin && !allowedOrigins(env).includes(origin))) {
     throw new HttpError(403, "FORBIDDEN_ORIGIN", "المصدر غير مسموح به.");
   }
 
