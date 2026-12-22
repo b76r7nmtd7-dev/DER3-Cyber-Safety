@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.6";
+const VERSION = "5.7";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -144,6 +144,7 @@ const RULES = [
       "(?:رمز|كود|otp).{0,40}(?<![\\u0621-\\u064A])[وف]?(?:ارسله|ابعثه|شاركه|اعطني اياه)",
       "(?<![\\u0621-\\u064A])(?:وش|ايش|ما هو|كم) (?:هو )?(?:ال)?(?:رمز|كود).{0,20}(?:وصلك|جاك)",
       "ادخل.{0,30}(?:رمز|كود).{0,30}رابط",
+            "(?:رمز|كود).{0,60}(?<!لا )(?:تعطيني|ترسل لي|ترسله لي)",
       "(?<!(?:never|not|n't|dont) )\\b(?:send|share|give|tell|forward|reply with)\\b.{0,30}\\b(?:otp|(?:verification|security|one[- ]?time) code|the code)\\b"
     ])
   },
