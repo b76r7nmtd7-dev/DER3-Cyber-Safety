@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.3";
+const VERSION = "5.4";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -138,10 +138,13 @@ const RULES = [
   {
     key: "otp", weight: 40, category: "otp_theft",
     reason: "طلب رمز التحقق أو الرمز المؤقت (OTP)",
+    // تُرصد صيغة الطلب فقط، لا مجرد ذكر الرمز
     re: P([
-      "رمز\\s*(?:ال)?(?:تحقق|تأكيد|تفعيل|دخول|مرور مؤقت)", "\\botp\\b",
-      "verification\\s*code", "one[- ]?time\\s*(?:password|code)",
-      "(?:ارسل|شارك|اعطني|زودني|اكتب).{0,15}الرمز"
+      "(?<![\\u0621-\\u064A])(?<!عدم )[وف]?(?:ارسل|ارسال|ابعث|شارك|اعطني|اعطنا|زودني|زودنا|اكتب|هات|قل لي).{0,30}(?:رمز|كود|otp)",
+      "(?:رمز|كود|otp).{0,40}(?<![\\u0621-\\u064A])[وف]?(?:ارسله|ابعثه|شاركه|اعطني اياه)",
+      "(?<![\\u0621-\\u064A])(?:وش|ايش|ما هو|كم) (?:هو )?(?:ال)?(?:رمز|كود).{0,20}(?:وصلك|جاك)",
+      "ادخل.{0,30}(?:رمز|كود).{0,30}رابط",
+      "(?<!(?:never|not|n't|dont) )\\b(?:send|share|give|tell|forward|reply with)\\b.{0,30}\\b(?:otp|(?:verification|security|one[- ]?time) code|the code)\\b"
     ])
   },
   {
@@ -171,7 +174,7 @@ const RULES = [
     re: P([
       "(?:بشكل|بصورة)\\s*عاجل", "فورا", "خلال\\s*\\d+\\s*(?:دقيقة|دقائق|ساعة|ساعات)",
       "اخر\\s*(?:فرصة|تنبيه|انذار)", "سيتم\\s*(?:ايقاف|اغلاق|تعليق|حظر|الغاء)",
-      "حسابك\\s*(?:معلق|موقوف|محظور|مهدد|مقيد)",
+      "حسابك\\s*(?:معلق|موقوف|محظور|مهدد|مقيد)", "سي(?:غلق|وقف|علق|حظر)",
       "account\\s*(?:suspended|locked|limited|closed)", "act\\s*now", "immediately",
       "within\\s*\\d+\\s*(?:minutes|hours)", "last\\s*warning"
     ])
@@ -232,7 +235,7 @@ const RULES = [
     key: "brand", weight: 10, category: "impersonation",
     reason: "ذِكر جهة معروفة (بنك/جهة حكومية/شحن) — يحتاج تحققًا من المصدر",
     re: P([
-      "\\b(?:بنك|مصرف)\\b", "ابشر", "نفاذ", "توكلنا", "الاحوال\\s*المدنية",
+      "(?<![\\u0621-\\u064A])(?:ال|لل|بال)?(?:بنك|مصرف)(?:ك)?(?![\\u0621-\\u064A])", "ابشر", "نفاذ", "توكلنا", "الاحوال\\s*المدنية",
       "وزارة\\s*(?:الداخلية|الصحة|العدل)", "النيابة\\s*العامة", "الجمارك",
       "\\bstc\\b", "اتصالات", "موبايلي", "ارامكس", "سمسا",
       "\\b(?:aramex|smsa|dhl|fedex|paypal|apple|amazon|netflix|whatsapp)\\b"
@@ -243,7 +246,7 @@ const RULES = [
 // عبارات توعوية: تُخفّض وزن القاعدة داخل نفس الجملة.
 const PROTECTIVE = P([
   "لا\\s*(?:تقم\\s*ب)?(?:تشارك|تعط|تعطي|ترسل|تفصح|تضغط|تسلم|تقدم|تفتح)",
-  "(?:تجنب|احذر|حذار)", "تحذير", "توعية", "لن\\s*نطلب", "لا\\s*نطلب",
+  "(?:تجنب|احذر|حذار)", "تحذير", "توعية", "لن\\s*(?:نطلب|يطلب)", "لا\\s*نطلب",
   "(?:never|do\\s*not|don't|dont)\\s*(?:share|give|send|click|reveal|disclose)",
   "we\\s*(?:will\\s*)?never\\s*ask", "beware"
 ]);
@@ -596,6 +599,10 @@ async function callGemini(text, links, env, model) {
   return validateAI(parseAIJson(out));
 }
 
+// حجب الأرقام (4 خانات فأكثر) قبل إرسال النص إلى Gemini
+const redactNumbers = text =>
+  text.replace(/[0-9٠-٩۰-۹](?:[ -]?[0-9٠-٩۰-۹]){3,}/g, "[رقم محجوب]");
+
 async function analyzeWithGemini(text, links, env) {
   const models = String(env.GEMINI_MODELS || "").split(",").map(s => s.trim()).filter(Boolean);
   let last;
@@ -637,7 +644,7 @@ async function analyzeMessage(input, env, ctx) {
   }
 
   const local = analyzeRules(text);
-  const cacheKey = env.CACHE ? "m:" + await sha256(normalizeText(text)) : null;
+  const cacheKey = env.CACHE ? "m:" + VERSION + ":" + await sha256(normalizeText(text)) : null;
 
   if (cacheKey) {
     try {
@@ -661,10 +668,14 @@ async function analyzeMessage(input, env, ctx) {
   }
 
   try {
-    const ai = await analyzeWithGemini(text, local.links.map(l => l.host), env);
+    const ai = await analyzeWithGemini(redactNumbers(text), local.links.map(l => l.host), env);
     const score = mergeScores(ai.score, local.score);
     const risk = classify(score);
-    const reasons = [...new Set([...ai.reasons, ...local.reasons])].slice(0, 10);
+    // لا تكرر سبب رمز التحقق إن ذكره الذكاء الاصطناعي
+    const aiMentionsOtp = ai.reasons.some(r => /رمز|otp/i.test(r));
+    const otpReason = RULES.find(r => r.key === "otp").reason;
+    const extra = local.reasons.filter(r => !(aiMentionsOtp && r === otpReason));
+    const reasons = [...new Set([...ai.reasons, ...extra])].slice(0, 10);
 
     const result = {
       ...base,
