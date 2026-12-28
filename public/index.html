@@ -93,6 +93,18 @@ textarea:focus,input:focus{border-color:var(--accent)}
 .check input:checked+span{text-decoration:line-through;color:var(--mute)}
 progress{width:100%;accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transform-origin:center}}
+
+/* النسخة المدمجة: داكنة افتراضيًا، بلا تباعد حروف، وأصغر نص 13px */
+:root{color-scheme:dark;--bg:#071322;--card:#0d1c2d;--ink:#f4f9ff;--mute:#a9bbcd;--line:#21364c;--soft:#132840;--navy:#071322;--accent:#43d9ff;--accent-ink:#041321;--low:#53e0c0;--medium:#f2b14f;--high:#ff7d73;--unknown:#9aacbf}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f8fc;--card:#fff;--ink:#0a1c33;--mute:#4d6178;--line:#d6e3ee;--soft:#e6f0f8;--accent:#0a6c91;--accent-ink:#fff;--low:#17764a;--medium:#8f5300;--high:#c22f27;--unknown:#5c6b7d}}
+header{background:radial-gradient(ellipse at 78% 0,#1768b855 0,transparent 55%),var(--navy)}
+.hero{display:block;padding-block:28px 40px}.hero p{margin-bottom:8px}.hero h1{font-size:clamp(30px,4.5vw,48px)}
+.tool{margin-top:20px}.duo{display:grid;gap:16px;align-items:start}
+@media (min-width:860px){.duo{grid-template-columns:1fr 1fr}}
+.pane{border:1px solid var(--line);border-radius:16px;padding:16px}.pane h2{font-size:19px;margin:0 0 8px}
+.primary{background:var(--accent);color:var(--accent-ink)}
+.row,.status,.note,.disc,.tag,.chips button,.verdict p,footer{font-size:13px}
+*{letter-spacing:normal}
 </style>
 </head>
 <body>
@@ -103,16 +115,11 @@ progress{width:100%;accent-color:var(--accent)}
  </nav>
  <div class="wrap hero">
   <div>
-   <h1>تحقّق أولًا، ثم ثِق</h1>
+   <h1>تحقّق بهدوء قبل أن تثق</h1>
    <p>وصلتك رسالة أو رابط يثير الشك؟ الصقه هنا لتعرف درجة الخطر وأسبابها والخطوة التالية.</p>
    <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">جارٍ الاتصال…</span></div>
   </div>
-  <section class="tool" aria-label="أداة الفحص"><div class="tabs" role="tablist" aria-label="نوع الفحص">
-      <button role="tab" id="tab-message" aria-selected="true" aria-controls="panel-message">تحليل رسالة</button>
-      <button role="tab" id="tab-url" aria-selected="false" aria-controls="panel-url" tabindex="-1">فحص رابط</button>
-    </div>
-
-    <div id="panel-message" role="tabpanel" aria-labelledby="tab-message">
+  <section class="tool" aria-label="أداة الفحص"><div class="duo"><div id="panel-message" class="pane"><h2>تحليل رسالة</h2>
       <label for="message">الصق الرسالة التي وصلتك</label>
       <textarea id="message" maxlength="6000" placeholder="الصق نص الرسالة هنا"></textarea>
       <div class="row"><span id="counter">0 / 6000</span><span>اختصار الإرسال: Ctrl + Enter</span></div>
@@ -127,7 +134,7 @@ progress{width:100%;accent-color:var(--accent)}
       </div>
     </div>
 
-    <div id="panel-url" role="tabpanel" aria-labelledby="tab-url" hidden>
+    <div id="panel-url" class="pane"><h2>فحص رابط</h2>
       <label for="url">الرابط المشبوه</label>
   <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://example.com">
       <div class="actions" style="margin-top:12px">
@@ -136,6 +143,7 @@ progress{width:100%;accent-color:var(--accent)}
       </div>
     </div>
 
+    </div>
     <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل عنوانه (اسم النطاق ومسار الصفحة، دون ما بعد علامة ؟ أو #) إلى خدمة فحص السمعة. تُحجب الأرقام المكوّنة من 4 خانات فأكثر قبل إرسال النص إلى Gemini، ومع ذلك احذف البيانات الحساسة قبل اللصق.</p>
 
     <div class="err" id="err" role="alert" hidden></div>
@@ -240,25 +248,6 @@ async function checkStatus() {
     box.textContent = "تعذّر الاتصال بالمحرك";
   }
 }
-
-function setTab(name) {
-  for (const t of ["message", "url"]) {
-    const on = t === name;
-    $("tab-" + t).setAttribute("aria-selected", on);
-    $("tab-" + t).tabIndex = on ? 0 : -1;
-    $("panel-" + t).hidden = !on;
-  }
-  $("result").hidden = true; $("err").hidden = true;
-}
-["message", "url"].forEach(t => {
-  $("tab-" + t).addEventListener("click", () => setTab(t));
-  $("tab-" + t).addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      const other = t === "message" ? "url" : "message";
-      setTab(other); $("tab-" + other).focus();
-    }
-  });
-});
 
 $("message").addEventListener("input", e => { $("counter").textContent = e.target.value.length + " / 6000"; });
 $("message").addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run("message"); });
