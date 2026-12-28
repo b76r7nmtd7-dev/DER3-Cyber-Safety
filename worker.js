@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.8";
+const VERSION = "5.9";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -162,6 +162,8 @@ const RULES = [
     reason: "طلب تحويل أموال أو دفع رسوم",
     re: P([
       "(?:حول|ارسل|ادفع|سدد)\\s*(?:ال)?(?:مبلغ|اموال|مال|رسوم|دفعة)",
+      "(?:حول|ارسل|ابعث)(?:ي|وا)?\\s*(?:لي|لنا)\\s*(?:مبلغ\\s*)?\\d+\\s*(?:درهم|ريال|دينار|دولار)",
+      "pay\\s+(?:the\\s+)?(?:customs|delivery|shipping)\\s*fee",
       "تحويل\\s*(?:بنكي|مالي|الاموال)",
       "رسوم\\s*(?:استلام|توصيل|جمركية|تخليص|ادارية|تسجيل)",
       "(?:send|transfer|wire)\\s+(?:the\\s+)?(?:money|funds|payment)",
@@ -219,6 +221,7 @@ const RULES = [
     key: "pretext", weight: 15, category: "impersonation",
     reason: "ذريعة شائعة في الاحتيال (مخالفة/طرد/فاتورة/استثمار مضمون)",
     re: P([
+      "هذا\\s*رقمي\\s*الجديد", "parcel\\s*(?:is\\s*)?(?:held|on\\s*hold)",
       "مخالفة\\s*مرورية", "طردك\\s*(?:متوقف|معلق|محتجز)", "(?:فشل|تعذر)\\s*(?:ال)?توصيل",
       "فاتورة\\s*(?:غير\\s*مدفوعة|مستحقة)", "استرداد\\s*(?:ضريبي|مبلغ)",
       "failed\\s*delivery", "package\\s*(?:on\\s*hold|undeliverable)", "tax\\s*refund",
@@ -246,7 +249,7 @@ const RULES = [
 
 // عبارات توعوية: تُخفّض وزن القاعدة داخل نفس الجملة.
 const PROTECTIVE = P([
-  "لا\\s*(?:تقم\\s*ب)?(?:تشارك|تعط|تعطي|ترسل|تفصح|تضغط|تسلم|تقدم|تفتح)",
+  "لا\\s*(?:تقم\\s*ب)?(?:تشارك|تعط|تعطي|ترسل|تحول|تفصح|تضغط|تسلم|تقدم|تفتح)",
   "(?:تجنب|احذر|حذار)", "تحذير", "توعية", "لن\\s*(?:نطلب|يطلب)", "لا\\s*نطلب",
   "(?:never|do\\s*not|don't|dont)\\s*(?:share|give|send|click|reveal|disclose)",
   "we\\s*(?:will\\s*)?never\\s*ask", "beware"
@@ -345,7 +348,7 @@ const LURE_WORDS = ["login", "signin", "verify", "secure", "account", "update", 
 const BRANDS = {
   paypal: ["paypal.com"],
   apple: ["apple.com", "icloud.com"],
-  google: ["google.com", "goo.gl"],
+  google: ["google.com", "google.ae", "google.com.sa", "google.com.eg", "google.co.uk", "goo.gl", "g.co"],
   microsoft: ["microsoft.com", "live.com", "office.com", "outlook.com"],
   amazon: ["amazon.com", "amazon.sa", "amazon.ae", "amazon.eg", "amazon.co.uk"],
   whatsapp: ["whatsapp.com", "wa.me"],
@@ -360,7 +363,10 @@ const BRANDS = {
   stcpay: ["stcpay.com.sa"],
   absher: ["absher.sa", ".gov.sa"],
   nafath: ["nafath.sa", ".gov.sa"],
-  tawakkalna: ["tawakkalna.sa", ".gov.sa"]
+  tawakkalna: ["tawakkalna.sa", ".gov.sa"],
+  emiratespost: ["emiratespost.ae"],
+  emiratesnbd: ["emiratesnbd.com", "emiratesnbd.ae"],
+  uaepass: ["uaepass.ae"]
 };
 
 const matchesDomain = (host, d) =>
@@ -416,7 +422,11 @@ function scoreUrl(input) {
   const deobf = flat.replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
   let brandHit = false;
   for (const [brand, officials] of Object.entries(BRANDS)) {
-    if (!(flat.includes(brand) || deobf.includes(brand))) continue;
+    // apple كلمة إنجليزية: تُطابَق في بداية مقطع فقط (حتى لا يُتّهم pineapple)
+    const found = brand === "apple"
+      ? host.split(/[.-]/).some(t => t.startsWith("apple") || t.replace(/1/g, "l").replace(/3/g, "e").replace(/4/g, "a").startsWith("apple"))
+      : flat.includes(brand) || deobf.includes(brand);
+    if (!found) continue;
     if (officials.some(d => matchesDomain(host, d))) continue;
     flag(35, `النطاق يحمل اسم «${brand}» لكنه ليس نطاقها الرسمي.`);
     brandHit = true;
@@ -633,6 +643,8 @@ function mergeScores(aiScore, local) {
   // Gemini لا يستطيع خفض تقييم القواعد (حماية من Prompt Injection)
   if (local >= 60) s = Math.max(s, local);
   else if (local >= 30) s = Math.max(s, 30);
+  // ولا تُخفِّف القواعدُ حكمَ Gemini إذا رأى الخطر مرتفعًا
+  if (aiScore >= 60) s = Math.max(s, aiScore);
   return Math.min(100, s);
 }
 
