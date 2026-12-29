@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.9";
+const VERSION = "5.10";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -824,6 +824,78 @@ async function readJson(request) {
   return body;
 }
 
+function normalizeSiteTarget(input) {
+  const value = typeof input === "string" ? input.trim() : "";
+  if (!value) throw new HttpError(400, "EMPTY_SITE_URL", "أدخل رابط الموقع أولًا.");
+  if (value.length > LIMITS.url) throw new HttpError(400, "SITE_URL_TOO_LONG", "الرابط أطول من الحد المسموح.");
+
+  let target;
+  try {
+    target = new URL(value.includes("://") ? value : "https://" + value);
+  } catch {
+    throw new HttpError(400, "INVALID_SITE_URL", "صيغة رابط الموقع غير صحيحة.");
+  }
+  if (target.protocol !== "https:") throw new HttpError(400, "HTTPS_REQUIRED", "يقبل هذا الفحص روابط HTTPS فقط.");
+  if (target.username || target.password || target.port) throw new HttpError(400, "SITE_URL_NOT_ALLOWED", "أدخل اسم الموقع فقط دون بيانات دخول أو منفذ مخصص.");
+
+  const host = target.hostname.toLowerCase().replace(/\.$/, "");
+  const blockedSuffixes = [".localhost", ".local", ".internal", ".test", ".invalid", ".example", ".nip.io", ".sslip.io", ".xip.io", ".localtest.me"];
+  const isIpLiteral = host.includes(":") || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host);
+  if (isIpLiteral || !host.includes(".") || blockedSuffixes.some(suffix => host.endsWith(suffix)) || host === "localhost") {
+    throw new HttpError(400, "SITE_HOST_NOT_ALLOWED", "أدخل اسم نطاق عام لموقع تملكه أو لديك إذن بفحصه.");
+  }
+  if (host.length > 253 || host.split(".").some(label => !label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label))) {
+    throw new HttpError(400, "INVALID_SITE_HOST", "اسم النطاق غير صالح.");
+  }
+  target.hostname = host;
+  target.pathname = "/";
+  target.search = "";
+  target.hash = "";
+  return target;
+}
+
+async function checkSiteConfiguration(input) {
+  const target = normalizeSiteTarget(input);
+  let response;
+  try {
+    response = await fetch(target.toString(), {
+      method: "HEAD",
+      redirect: "manual",
+      headers: { "Accept": "text/html,application/xhtml+xml" },
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    throw new HttpError(502, timedOut ? "SITE_CHECK_TIMEOUT" : "SITE_UNREACHABLE",
+      timedOut ? "انتهت مهلة الاتصال بالموقع." : "تعذر الوصول إلى الموقع عبر HTTPS.");
+  }
+
+  const headers = response.headers;
+  const csp = headers.get("content-security-policy") || "";
+  const hsts = headers.get("strict-transport-security") || "";
+  const frameAncestors = /(?:^|;)\s*frame-ancestors\s+[^;]+/i.test(csp);
+  const xfo = /^(?:deny|sameorigin)$/i.test((headers.get("x-frame-options") || "").trim());
+  const checks = [
+    { label: "اتصال HTTPS", status: "ok", detail: "تم الاتصال بنقطة HTTPS للموقع." },
+    { label: "Strict-Transport-Security", status: /(?:^|;)\s*max-age\s*=\s*\d+/i.test(hsts) ? "ok" : "missing", detail: hsts ? "ترويسة HSTS موجودة." : "لم تظهر ترويسة HSTS في الاستجابة." },
+    { label: "Content-Security-Policy", status: csp ? "ok" : "missing", detail: csp ? "ترويسة CSP موجودة. هذا الفحص لا يقيّم جودة قواعدها." : "لم تظهر ترويسة CSP في الاستجابة." },
+    { label: "الحماية من تضمين الصفحة", status: xfo || frameAncestors ? "ok" : "missing", detail: xfo || frameAncestors ? "وُجد X-Frame-Options أو frame-ancestors." : "لم يظهر X-Frame-Options أو frame-ancestors." },
+    { label: "X-Content-Type-Options", status: /^nosniff$/i.test((headers.get("x-content-type-options") || "").trim()) ? "ok" : "missing", detail: headers.get("x-content-type-options") ? "ترويسة X-Content-Type-Options موجودة." : "لم تظهر ترويسة X-Content-Type-Options." },
+    { label: "Referrer-Policy", status: headers.has("referrer-policy") ? "ok" : "missing", detail: headers.has("referrer-policy") ? "ترويسة Referrer-Policy موجودة." : "لم تظهر ترويسة Referrer-Policy." },
+    { label: "Permissions-Policy", status: headers.has("permissions-policy") ? "ok" : "missing", detail: headers.has("permissions-policy") ? "ترويسة Permissions-Policy موجودة." : "لم تظهر ترويسة Permissions-Policy." }
+  ];
+  if (headers.has("server") || headers.has("x-powered-by")) {
+    checks.push({ label: "معلومات الخادم", status: "info", detail: "تظهر ترويسة تقنية للخادم. هذا مؤشر معلوماتي وليس إثباتًا لوجود ثغرة." });
+  }
+  const isRedirect = response.status >= 300 && response.status < 400;
+  const headUnsupported = response.status === 405 || response.status === 501;
+  const summary = headUnsupported
+    ? "الموقع لا يقبل طلب HEAD، لذلك تعذّر قراءة الترويسات دون تحميل محتوى الصفحة."
+    : isRedirect
+      ? "أعاد الموقع تحويل الطلب. لم يتبع الفحص التحويل، والترويسات تخص الاستجابة الأولى فقط."
+      : "تمت مراجعة استجابة HEAD واحدة للصفحة الرئيسية. وجود الترويسات لا يثبت خلو الموقع من الثغرات.";
+  return { host: target.hostname, httpStatus: response.status, summary, checks };
+}
 async function route(request, env, ctx, reply) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
@@ -844,7 +916,7 @@ async function route(request, env, ctx, reply) {
     });
   }
 
-  if (!["/api/analyze", "/api/analyze-url"].includes(url.pathname)) {
+  if (!["/api/analyze", "/api/analyze-url", "/api/check-site"].includes(url.pathname)) {
     throw new HttpError(404, "NOT_FOUND", "المسار غير موجود.");
   }
   if (request.method !== "POST") {
@@ -857,6 +929,11 @@ async function route(request, env, ctx, reply) {
   await enforceRateLimit(request, env);
   await enforceGlobalLimit(env);
   const body = await readJson(request);
+
+  if (url.pathname === "/api/check-site") {
+    const check = await checkSiteConfiguration(body.url);
+    return reply({ success: true, check, version: VERSION });
+  }
 
   const analysis = url.pathname === "/api/analyze"
     ? await analyzeMessage(body.text, env, ctx)
@@ -885,3 +962,4 @@ export default {
     }
   }
 };
+
