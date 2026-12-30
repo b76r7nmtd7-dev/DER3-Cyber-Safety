@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.11";
+const VERSION = "5.12";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -868,8 +868,10 @@ const SITE_FIXES = {
   "إعدادات الكوكيز": "أضف للكوكيز الحساسة: Secure; HttpOnly; SameSite=Lax"
 };
 
-async function checkSiteConfiguration(input) {
+async function checkSiteConfiguration(input, selfHost) {
   const target = normalizeSiteTarget(input);
+  const selfError = () => new HttpError(400, "SELF_CHECK", "لا يستطيع دِرع فحص عنوانه من داخل الخادم. استخدم أداة خارجية مثل MDN HTTP Observatory.");
+  if (target.hostname === selfHost) throw selfError();
   let response, current = target, hops = 0, blocked = "";
   const signal = AbortSignal.timeout(8000);
   try {
@@ -914,6 +916,10 @@ async function checkSiteConfiguration(input) {
   ];
   if (headers.has("server") || headers.has("x-powered-by")) {
     checks.push({ label: "معلومات الخادم", status: "info", detail: "تظهر ترويسة تقنية للخادم. هذا مؤشر معلوماتي وليس إثباتًا لوجود ثغرة." });
+  }
+  if (!blocked && !response.ok) {
+    return { host: current.hostname, httpStatus: response.status, score: null, checks: [],
+      summary: `أعاد الموقع الحالة ${response.status} على طلب HEAD، لذلك تعذّر تقييم ترويساته.` };
   }
   const cookies = headers.getSetCookie?.() ?? [];
   if (cookies.length) {
@@ -971,7 +977,7 @@ async function route(request, env, ctx, reply) {
   const body = await readJson(request);
 
   if (url.pathname === "/api/check-site") {
-    const check = await checkSiteConfiguration(body.url);
+    const check = await checkSiteConfiguration(body.url, url.hostname);
     return reply({ success: true, check, version: VERSION });
   }
 
