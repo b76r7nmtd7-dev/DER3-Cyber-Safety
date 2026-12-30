@@ -26,7 +26,7 @@
  *   - تسجيل رمز HTTP عند فشل خدمة السمعة (للتشخيص عبر wrangler tail).
  */
 
-const VERSION = "5.10";
+const VERSION = "5.11";
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const DEFAULT_ORIGINS = ["https://b76r7nmtd7-dev.github.io"];
 const LIMITS = { text: 6000, url: 2048, body: 20000, ai: 15000, rep: 6000, links: 3 };
@@ -854,16 +854,44 @@ function normalizeSiteTarget(input) {
   return target;
 }
 
+const SITE_WEIGHTS = {
+  "Strict-Transport-Security": 25, "Content-Security-Policy": 25, "الحماية من تضمين الصفحة": 15,
+  "X-Content-Type-Options": 15, "Referrer-Policy": 10, "Permissions-Policy": 10
+};
+const SITE_FIXES = {
+  "Strict-Transport-Security": "أضف: Strict-Transport-Security: max-age=31536000 (بعد التأكد أن الموقع يعمل كله عبر HTTPS).",
+  "Content-Security-Policy": "ابدأ بوضع المراقبة: Content-Security-Policy-Report-Only: default-src 'self' ثم عدّلها وفعّلها.",
+  "الحماية من تضمين الصفحة": "أضف: Content-Security-Policy: frame-ancestors 'self'",
+  "X-Content-Type-Options": "أضف: X-Content-Type-Options: nosniff",
+  "Referrer-Policy": "أضف: Referrer-Policy: strict-origin-when-cross-origin",
+  "Permissions-Policy": "أضف: Permissions-Policy: camera=(), microphone=(), geolocation=()",
+  "إعدادات الكوكيز": "أضف للكوكيز الحساسة: Secure; HttpOnly; SameSite=Lax"
+};
+
 async function checkSiteConfiguration(input) {
   const target = normalizeSiteTarget(input);
-  let response;
+  let response, current = target, hops = 0, blocked = "";
+  const signal = AbortSignal.timeout(8000);
   try {
-    response = await fetch(target.toString(), {
-      method: "HEAD",
-      redirect: "manual",
-      headers: { "Accept": "text/html,application/xhtml+xml" },
-      signal: AbortSignal.timeout(8000)
-    });
+    while (true) {
+      response = await fetch(current.toString(), {
+        method: "HEAD", redirect: "manual", signal,
+        headers: { "Accept": "text/html,application/xhtml+xml" }
+      });
+      const location = response.headers.get("location");
+      if (response.status < 300 || response.status >= 400 || !location) break;
+      if (hops >= 3) { blocked = "تجاوز عدد التحويلات الحد المسموح."; break; }
+      try {
+        const next = new URL(location, current);
+        next.hostname = normalizeSiteTarget(next.href).hostname; // نفس قيود الرابط الأصلي لكل تحويل
+        next.hash = "";
+        current = next;
+        hops++;
+      } catch {
+        blocked = "يحوّل الموقع إلى وجهة غير مسموح بفحصها (مثل HTTP أو عنوان IP).";
+        break;
+      }
+    }
   } catch (error) {
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
     throw new HttpError(502, timedOut ? "SITE_CHECK_TIMEOUT" : "SITE_UNREACHABLE",
@@ -887,15 +915,27 @@ async function checkSiteConfiguration(input) {
   if (headers.has("server") || headers.has("x-powered-by")) {
     checks.push({ label: "معلومات الخادم", status: "info", detail: "تظهر ترويسة تقنية للخادم. هذا مؤشر معلوماتي وليس إثباتًا لوجود ثغرة." });
   }
-  const isRedirect = response.status >= 300 && response.status < 400;
-  const headUnsupported = response.status === 405 || response.status === 501;
-  const summary = headUnsupported
-    ? "الموقع لا يقبل طلب HEAD، لذلك تعذّر قراءة الترويسات دون تحميل محتوى الصفحة."
-    : isRedirect
-      ? "أعاد الموقع تحويل الطلب. لم يتبع الفحص التحويل، والترويسات تخص الاستجابة الأولى فقط."
-      : "تمت مراجعة استجابة HEAD واحدة للصفحة الرئيسية. وجود الترويسات لا يثبت خلو الموقع من الثغرات.";
-  return { host: target.hostname, httpStatus: response.status, summary, checks };
+  const cookies = headers.getSetCookie?.() ?? [];
+  if (cookies.length) {
+    const weak = cookies.filter(c => !["secure", "httponly", "samesite"].every(flag =>
+      c.split(";").slice(1).some(part => part.trim().toLowerCase().split("=")[0] === flag))).length;
+    checks.push({ label: "إعدادات الكوكيز", status: weak ? "missing" : "ok",
+      detail: weak ? `${weak} من ${cookies.length} تنقصها إحدى الخصائص Secure أو HttpOnly أو SameSite.` : "الكوكيز الظاهرة تحمل الخصائص الأساسية." });
+  }
+  for (const item of checks) if (item.status === "missing") item.fix = SITE_FIXES[item.label];
+
+  const complete = !blocked && response.ok;
+  const score = complete
+    ? Math.max(0, Object.entries(SITE_WEIGHTS).reduce((sum, [label, weight]) =>
+        sum + (checks.some(c => c.label === label && c.status === "ok") ? weight : 0), 0)
+      - (checks.some(c => c.label === "إعدادات الكوكيز" && c.status === "missing") ? 10 : 0))
+    : null;
+  const summary = blocked ? blocked + " النتائج تخص آخر استجابة فقط."
+    : !response.ok ? `أعاد الموقع الحالة ${response.status} على طلب HEAD، لذلك لم تُحسب درجة.`
+    : (hops ? `تم تتبّع ${hops} من التحويلات. ` : "") + "الدرجة تقيس ترويسات الحماية فقط، ولا تثبت خلو الموقع من الثغرات.";
+  return { host: current.hostname, httpStatus: response.status, score, summary, checks };
 }
+
 async function route(request, env, ctx, reply) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
@@ -962,4 +1002,3 @@ export default {
     }
   }
 };
-
