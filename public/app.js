@@ -159,6 +159,14 @@ function render(a) {
   const repNote = a.reputation && a.reputation !== "checked" ? " · فحص السمعة الخارجية لم يكتمل" : "";
   $("engine").textContent = (ENGINES[a.engine] || "") + repNote + (a.cached ? " · نتيجة محفوظة مؤقتًا" : "");
   $("site-result").hidden = true;
+  // لا نضع في المشاركة نص الرسالة ولا الأسباب، فقد تحتوي بيانات خاصة
+  const share = $("share");
+  share.hidden = risk !== "high" && risk !== "medium";
+  const text = ["تحذير من دِرع: فحصتُ محتوى مشبوهًا، والنتيجة " + RISK[risk] + ".",
+    a.category && a.category !== "none" && CATS[a.category] ? "النوع: " + CATS[a.category] : "",
+    "لا تشارك رموز التحقق، وتحقق من الجهة عبر قناتها الرسمية.",
+    "افحص رسائلك: " + location.origin].filter(Boolean).join("\n");
+  share.href = "https://wa.me/?text=" + encodeURIComponent(text);
   box.hidden = false;
   box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
 }
