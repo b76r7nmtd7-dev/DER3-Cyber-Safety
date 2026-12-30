@@ -61,6 +61,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
 .float{animation:float 6s ease-in-out infinite}.late{animation-delay:-3s}.scan{animation:scan 4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-8px)}}@keyframes scan{50%{transform:translateY(220px)}}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.actions{flex-wrap:wrap}
 .site-pane{grid-column:1/-1;margin-top:0}
 .site-intro{margin:0 0 14px;color:var(--mute);font-size:14px}
 .site-input-row{display:flex;gap:10px}.site-input-row input{flex:1;min-width:0}
@@ -116,6 +117,8 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
         <button type="button" data-ex="2">مثال: رسالة توعوية</button>
       </div>
       <div class="actions">
+        <input id="shot" type="file" accept="image/*" hidden>
+        <button class="ghost" id="pick-shot" type="button">رفع لقطة شاشة</button>
         <button class="primary" id="go-message" type="button">حلّل الرسالة</button>
         <button class="ghost" id="clear-message" type="button">مسح</button>
       </div>
@@ -140,7 +143,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
   </div>
   <p class="site-caveat">فحص تمهيدي لترويسات الحماية. لا يختبر التطبيق أو يستغل الثغرات، ولا يثبت خلو الموقع منها.</p>
 </div>
-    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل عنوانه (اسم النطاق ومسار الصفحة، دون ما بعد علامة ؟ أو #) إلى خدمة فحص السمعة. تُحجب الأرقام المكوّنة من 4 خانات فأكثر قبل إرسال النص إلى Gemini، ومع ذلك احذف البيانات الحساسة قبل اللصق. عند فحص إعدادات موقع، يرسل الخادم طلبات HEAD عبر HTTPS إلى الصفحة الرئيسية وتحويلاتها (4 طلبات كحد أقصى)، دون تحميل محتوى الصفحة.</p>
+    <p class="note">الخصوصية: عند رفع لقطة شاشة تُرسَل الصورة كاملةً إلى Google Gemini لاستخراج نصها دون حجب الأرقام، فاقطع أو غطِّ البيانات الحساسة قبل الرفع. يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل عنوانه (اسم النطاق ومسار الصفحة، دون ما بعد علامة ؟ أو #) إلى خدمة فحص السمعة. تُحجب الأرقام المكوّنة من 4 خانات فأكثر قبل إرسال النص إلى Gemini، ومع ذلك احذف البيانات الحساسة قبل اللصق. عند فحص إعدادات موقع، يرسل الخادم طلبات HEAD عبر HTTPS إلى الصفحة الرئيسية وتحويلاتها (4 طلبات كحد أقصى)، دون تحميل محتوى الصفحة.</p>
     <div class="err" id="err" role="alert" hidden></div>
 
     <div class="result res" id="result" aria-live="polite" hidden>
