@@ -70,6 +70,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
 .site-checks{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .site-checks li{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.45)}
 .site-checks b{display:block;font-size:13px}.site-checks span{display:block;margin-top:3px;color:var(--mute);font-size:12px}
+.site-checks summary{cursor:pointer;margin-top:6px;font-size:12px;font-weight:700}.site-checks details span{overflow-wrap:anywhere}
 .site-checks li.ok{border-inline-start:4px solid var(--low)}.site-checks li.missing{border-inline-start:4px solid var(--medium)}.site-checks li.info{border-inline-start:4px solid var(--sky)}
 @media(max-width:640px){.site-input-row{flex-direction:column}.site-input-row .primary{width:100%}.site-checks{grid-template-columns:1fr}}
 </style>
@@ -131,7 +132,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
     </div>
 <div id="panel-site" class="pane site-pane">
   <h2>فحص إعدادات موقعك</h2>
-  <p class="site-intro">أدخل رابط موقع تملكه أو لديك إذن بفحصه. يقرأ دِرع ترويسات الصفحة الرئيسية عبر HTTPS، دون تحميل محتواها.</p>
+  <p class="site-intro">أدخل رابط موقع تملكه أو لديك إذن بفحصه. يقرأ دِرع ترويسات الصفحة الرئيسية عبر HTTPS، دون تحميل محتواها، ويتتبّع حتى 3 تحويلات.</p>
   <label for="site-url">رابط الموقع</label>
   <div class="site-input-row">
     <input id="site-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://example.com">
@@ -139,7 +140,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 calc(24px
   </div>
   <p class="site-caveat">فحص تمهيدي لترويسات الحماية. لا يختبر التطبيق أو يستغل الثغرات، ولا يثبت خلو الموقع منها.</p>
 </div>
-    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل عنوانه (اسم النطاق ومسار الصفحة، دون ما بعد علامة ؟ أو #) إلى خدمة فحص السمعة. تُحجب الأرقام المكوّنة من 4 خانات فأكثر قبل إرسال النص إلى Gemini، ومع ذلك احذف البيانات الحساسة قبل اللصق. عند فحص إعدادات موقع، يرسل الخادم طلب HEAD واحدًا إلى الصفحة الرئيسية عبر HTTPS، ولا يتبع التحويلات أو يحمّل محتوى الصفحة.</p>
+    <p class="note">الخصوصية: يُرسَل نص الرسالة إلى خدمة الذكاء الاصطناعي (Google Gemini) لتحليله، ويخضع هذا الجزء لشروط Google. لا نخزّن نص رسالتك، وقد نحفظ نتيجة التحليل مؤقتًا لمدة ساعة مرتبطةً ببصمة (hash) للنص. وعند فحص رابط يُرسَل عنوانه (اسم النطاق ومسار الصفحة، دون ما بعد علامة ؟ أو #) إلى خدمة فحص السمعة. تُحجب الأرقام المكوّنة من 4 خانات فأكثر قبل إرسال النص إلى Gemini، ومع ذلك احذف البيانات الحساسة قبل اللصق. عند فحص إعدادات موقع، يرسل الخادم طلبات HEAD عبر HTTPS إلى الصفحة الرئيسية وتحويلاتها (4 طلبات كحد أقصى)، دون تحميل محتوى الصفحة.</p>
     <div class="err" id="err" role="alert" hidden></div>
 
     <div class="result res" id="result" aria-live="polite" hidden>
@@ -316,6 +317,13 @@ function renderSite(check) {
     detail.textContent = item.detail;
     li.append(title, detail);
     list.appendChild(li);
+  });
+  if (Number.isFinite(check.score)) $("site-title").textContent += ": " + check.score + " من 100";
+  (check.checks || []).forEach((item, i) => {
+    if (!item.fix || !list.children[i]) return;
+    const d = document.createElement("details"), s = document.createElement("summary"), p = document.createElement("span");
+    s.textContent = "طريقة الإصلاح"; p.textContent = item.fix; p.dir = "auto";
+    d.append(s, p); list.children[i].appendChild(d);
   });
   $("site-result").hidden = false;
   $("site-result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
