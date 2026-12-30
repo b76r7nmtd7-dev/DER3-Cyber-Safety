@@ -200,3 +200,35 @@ document.querySelectorAll(".flag").forEach(b => b.addEventListener("click", () =
   document.querySelectorAll(".flag").forEach(x => x.setAttribute("aria-pressed", x === b));
   $("ft").textContent = b.dataset.t; $("fd").textContent = b.dataset.d;
 }));
+
+$("pick-shot").addEventListener("click", () => $("shot").click());
+$("shot").addEventListener("change", async () => {
+  const file = $("shot").files[0], btn = $("pick-shot"), idle = btn.textContent;
+  $("shot").value = "";
+  if (!file) return;
+  btn.disabled = true; btn.textContent = "جارٍ قراءة الصورة…";
+  $("err").hidden = true; $("result").hidden = true;
+  try {
+    const bmp = await createImageBitmap(file).catch(() => { throw new Error("تعذّر فتح الصورة. استخدم صورة PNG أو JPG."); });
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    const res = await fetch(API + "/api/read-image", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: c.toDataURL("image/jpeg", 0.85) }), signal: AbortSignal.timeout(40000)
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) throw new Error(typeof data?.error === "string" ? data.error : "تعذّرت قراءة الصورة.");
+    $("message").value = data.text;
+    $("message").dispatchEvent(new Event("input"));
+    await run("message");
+  } catch (e) {
+    showError(e.name === "TimeoutError" ? "استغرقت قراءة الصورة وقتًا طويلًا. حاول مرة أخرى." :
+              e instanceof TypeError ? "تعذّر الوصول إلى الخدمة. تحقق من اتصالك." : e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = idle;
+  }
+});
